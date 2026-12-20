@@ -42,3 +42,6 @@ Desktop.ini
 __pycache__/
 *.pyc
 .venv/
+
+# 原始素材：抓取脚本下载到这里，由 scripts/build_media.py 转成 audio/ 和 video/
+raw/
