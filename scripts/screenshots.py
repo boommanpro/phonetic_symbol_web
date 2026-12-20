@@ -7,6 +7,11 @@
 
 依赖 playwright: pip install playwright && python3 -m playwright install chromium
 脚本自己起一个本地服务，不需要另外开。
+
+输出:
+    docs/screenshot.png          桌面 · 浅色 · 选中 /æ/，右侧是详情面板
+    docs/screenshot-dark.png     桌面 · 深色
+    docs/screenshot-mobile.png   手机 · 底部详情面板
 """
 
 import argparse
@@ -14,12 +19,16 @@ import functools
 import http.server
 import os
 import socketserver
-import sys
 import threading
 
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "docs")
+
+# 截图里带一点学习进度（已掌握 7 个），否则进度环和打勾都看不到
+SAMPLE_PROGRESS = "[1, 2, 3, 4, 5, 6, 7]"
+FRAME_READY = "() => { const v = document.querySelector('video'); return !!v && v.readyState >= 2; }"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -34,6 +43,22 @@ def serve():
     return srv, f"http://127.0.0.1:{srv.server_address[1]}/"
 
 
+def open_page(browser, url, **context):
+    ctx = browser.new_context(**context)
+    ctx.add_init_script(f"try {{ localStorage.setItem('psw.mastered', '{SAMPLE_PROGRESS}'); }} catch (e) {{}}")
+    page = ctx.new_page()
+    page.goto(url)
+    page.wait_for_selector(".card")
+    page.evaluate("document.fonts.ready")
+    return ctx, page
+
+
+def shot(page, name):
+    path = os.path.join(OUT, name)
+    page.screenshot(path=path)
+    print(f"{name}  {os.path.getsize(path) // 1024} KB")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--browser", default="chromium", choices=("chromium", "webkit"))
@@ -42,34 +67,28 @@ def main():
     with sync_playwright() as p:
         b = getattr(p, args.browser).launch()
 
-        # 桌面：悬停 /æ/，例词弹出、正在循环播放
-        pg = b.new_page(viewport={"width": 1280, "height": 850}, device_scale_factor=2)
-        pg.goto(url)
-        pg.wait_for_selector(".btn-phonetic")
-        pg.evaluate("document.fonts.ready")
-        pg.mouse.click(4, 4)                       # 先解锁声音，提示消失
-        pg.locator(".btn-phonetic[data-id='8']").hover()
-        pg.wait_for_timeout(700)
-        pg.screenshot(path=os.path.join(ROOT, "docs", "screenshot.png"))
-        pg.close()
+        # 桌面：点选 /æ/，右侧面板显示详情，口型视频正在播
+        ctx, pg = open_page(b, url, viewport={"width": 1440, "height": 1000}, device_scale_factor=2)
+        pg.locator(".card[data-id='8']").click()
+        pg.wait_for_function(FRAME_READY, timeout=15000)
+        pg.wait_for_timeout(900)
+        shot(pg, "screenshot.png")
 
-        # 手机：点开详情
-        ctx = b.new_context(viewport={"width": 390, "height": 780}, device_scale_factor=2, has_touch=True, is_mobile=True)
-        m = ctx.new_page()
-        m.goto(url)
-        m.wait_for_selector(".btn-phonetic")
-        m.evaluate("document.fonts.ready")
-        m.tap(".btn-phonetic[data-id='8']")
-        m.wait_for_timeout(150)
-        m.evaluate("""() => { const b = document.querySelector(".btn-phonetic[data-id='8']"); b.dispatchEvent(new MouseEvent('dblclick', {bubbles: true})); }""")
-        m.wait_for_timeout(500)
-        m.screenshot(path=os.path.join(ROOT, "docs", "screenshot-mobile.png"))
+        # 桌面：深色
+        pg.locator("#themeToggle").click()
+        pg.wait_for_timeout(300)
+        shot(pg, "screenshot-dark.png")
+        ctx.close()
+
+        # 手机：点按 /æ/，从底部弹出详情
+        ctx, m = open_page(b, url, viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        m.tap(".card[data-id='8']")
+        m.wait_for_function(FRAME_READY, timeout=15000)
+        m.wait_for_timeout(600)
+        shot(m, "screenshot-mobile.png")
         ctx.close()
         b.close()
     srv.shutdown()
-    for name in ("screenshot.png", "screenshot-mobile.png"):
-        path = os.path.join(ROOT, "docs", name)
-        print(f"{name}  {os.path.getsize(path) // 1024} KB")
 
 
 if __name__ == "__main__":
