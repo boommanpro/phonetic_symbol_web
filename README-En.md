@@ -1,151 +1,209 @@
 <p align="center">
-  <img src="docs/logo.png" alt="Phonetic Symbol Web Logo" width="120" />
+  <img src="docs/logo.png" alt="English Phonetic Symbols logo" width="140" />
 </p>
 
-<h1 align="center">English Phonetic Symbols</h1>
+<h1 align="center">English Phonetic Symbols · 英语音标学习</h1>
+
+<p align="center">All 48 English IPA symbols. Hover to listen, with example words. Pure static, zero dependencies, and an Agent Skill.</p>
 
 <p align="center">
-  48 Phonetic Symbols · Hover to Auto-play · Double-click for Details · Word Pronunciation
-</p>
-
-<p align="center">
-  English | <a href="README.md">中文</a>
+  English · <a href="README.md">中文</a> · <a href="https://boommanpro.github.io/phonetic_symbol_web/">Live demo →</a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square"></a>
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/actions"><img alt="Build Status" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/deploy.yml?branch=main&style=flat-square"></a>
-  <img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26.svg?style=flat-square">
-  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-3-38bdf8.svg?style=flat-square">
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=ffd60a"></a>
+  <a href="https://github.com/phonetic_symbol_web/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=4cc9f0"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/boommanpro/phonetic_symbol_web?style=flat-square&color=4361ee"></a>
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/releases"><img alt="Release" src="https://img.shields.io/github/v/release/boommanpro/phonetic_symbol_web?style=flat-square&color=ef476f"></a>
+  <img alt="Last commit" src="https://img.shields.io/github/last-commit/boommanpro/phonetic_symbol_web?style=flat-square">
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/deploy.yml?branch=main&style=flat-square&label=deploy"></a>
+  <a href="https://boommanpro.github.io/phonetic_symbol_web/"><img alt="Demo" src="https://img.shields.io/badge/demo-GitHub%20Pages-4361ee?style=flat-square&logo=githubpages&logoColor=white"></a>
+  <a href="SKILL.md"><img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-brightgreen?style=flat-square"></a>
+  <img alt="48 symbols" src="https://img.shields.io/badge/symbols-48-ffb703?style=flat-square">
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
 </p>
 
 ---
 
-## Introduction
+## What it is
 
-`English Phonetic Symbols` is an interactive website for learning English phonetic symbols, covering all **48 English phonetic symbols** (20 vowels + 28 consonants). Hover over a symbol to auto-play its pronunciation audio, or double-click to open the detailed learning page.
+An interactive page for learning English phonetic symbols. The 48 symbols are laid out as a chart; rest the mouse on one and it repeats the sound, then reads through its example words. No textbook, no clicking around.
 
-Symbols are categorized into long vowels, short vowels, diphthongs, voiceless consonants, and voiced consonants. Each symbol comes with example words and word pronunciation playback to help learners master phonetics in context.
+It is deliberately small: one HTML file, one JSON file and a set of audio and video clips. No framework, no build step, no dependencies. It is also an Agent Skill: install it and let an agent run the site for you, deploy it, change its content, or coach you through pronunciation.
 
-### Core Scenarios
+The interface text is in Chinese, aimed at Chinese speakers learning English. The skill instructions are in Chinese as well.
 
-- English phonetics beginner learning
-- Pronunciation correction and comparison practice
-- Vocabulary pronunciation lookup
+<p align="center">
+  <img src="docs/screenshot.png" alt="Desktop screenshot: hovering /ɑ:/ shows its example words" width="880" />
+</p>
 
-## Screenshot
+<table>
+<tr>
+<td align="center" width="300"><img src="docs/screenshot-mobile.png" alt="Mobile screenshot" width="290" /></td>
+<td>
 
-![Phonetic Symbol Web Screenshot](docs/screenshot.png)
+<h4>How to use it</h4>
 
-## Live Demo
+<table>
+<tr><td>First visit</td><td>Click 「我知道了」 to enable sound. Browsers require a user interaction before a page may play audio</td></tr>
+<tr><td>Hover a symbol</td><td>Loops: the symbol 3 times, then each example word. Stops when the pointer leaves</td></tr>
+<tr><td>Click a symbol</td><td>Plays the symbol once</td></tr>
+<tr><td>Hover or click a word</td><td>Reads that word</td></tr>
+<tr><td>Double-click a symbol</td><td>Opens the detail page for that symbol</td></tr>
+</table>
 
-Hosted on GitHub Pages: <https://boommanpro.github.io/phonetic_symbol_web/>
+<p>Touch screens have no hover: tapping a symbol plays it once, and the example-word list does not stay open. A mobile word panel is on the <a href="#roadmap">Roadmap</a>.</p>
 
-## Key Features
+</td>
+</tr>
+</table>
 
-- **All 48 Phonetic Symbols** - long vowels, short vowels, diphthongs, voiceless and voiced consonants
-- **Hover Auto-play** - hover over a symbol button to auto-play its audio (loops 3 times)
-- **Example Word Pronunciation** - hover shows example words; click a word to hear its pronunciation
-- **Double-click for Details** - double-click a symbol to open the detailed learning page
-- **Responsive Design** - adapts to all screen sizes
-- **Auto-download Scripts** - Python scripts to download phonetic audio/video and word pronunciations
+## Features
 
-## Tech Stack
+- **All 48 symbols**: 20 vowels and 28 consonants, grouped as long vowels, short vowels, diphthongs, voiceless and voiced consonants
+- **Hover to listen**: the loop starts when the pointer lands on a symbol and stops when it leaves
+- **Example words**: 3 per symbol, 144 in total, every one with audio
+- **Zero dependencies**: nothing to install, nothing to build, runs on any static server
+- **Agent Skill**: installable in tools that support Agent Skills, such as Claude Code, Cursor and ZCode. See [Use it as an Agent Skill](#use-it-as-an-agent-skill)
 
-| Module | Technology |
+## The 48 symbols
+
+| Group | Count | Symbols |
+| --- | --- | --- |
+| Long vowels | 5 | /i:/ /ɜ:/ /ɑ:/ /ɔ:/ /u:/ |
+| Short vowels | 7 | /ɪ/ /e/ /æ/ /ə/ /ʌ/ /ɒ/ /ʊ/ |
+| Diphthongs | 8 | /eɪ/ /aɪ/ /ɔɪ/ /aʊ/ /əʊ/ /ɪə/ /eə/ /ʊə/ |
+| Voiceless consonants | 11 | /p/ /t/ /k/ /f/ /s/ /ʃ/ /θ/ /h/ /tʃ/ /ts/ /tr/ |
+| Voiced consonants | 17 | /b/ /d/ /g/ /v/ /z/ /ʒ/ /ð/ /r/ /dʒ/ /dz/ /dr/ /m/ /n/ /ŋ/ /l/ /w/ /j/ |
+
+Example words, articulation tips and common mistakes for Chinese speakers are in [references/symbol-guide.md](references/symbol-guide.md) (Chinese).
+
+## Quick start
+
+You need Python 3 (standard library only) or any static file server:
+
+```bash
+git clone https://github.com/boommanpro/phonetic_symbol_web.git
+cd phonetic_symbol_web
+python3 scripts/serve.py        # opens http://127.0.0.1:8000, moves to the next free port if taken
+```
+
+Any other server works too, for example `npx serve .` or `python3 -m http.server 8000`.
+
+> **Do not open `index.html` by double-clicking it.** The page loads its word data with `fetch`, which browsers block on `file://`, so hovering only shows 「加载单词数据中…」.
+
+## Use it as an Agent Skill
+
+[SKILL.md](SKILL.md) at the repository root follows the [Agent Skills](https://agentskills.io/) open format. The repository *is* the skill: installing it gives an agent both the site and the instructions for working with it.
+
+### Install
+
+```bash
+# Option 1: one command (tools that support Agent Skills)
+npx skills add boommanpro/phonetic_symbol_web
+
+# Option 2: clone into your agent's skills directory
+git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills/phonetic-symbol-web
+```
+
+### What you can ask the agent to do
+
+| Say | The agent |
 | --- | --- |
-| Page | HTML5 |
-| Styling | Tailwind CSS v3 (CDN) |
-| Icons | Font Awesome |
-| Interaction | Vanilla JavaScript |
-| Resource Download | Python (auto_download.py / extract_words.py) |
+| 「帮我练一下 /θ/ 和 /ð/ 的区别」 | Starts the site locally and coaches you through the contrast using the articulation guide |
+| 「把这个音标网站部署到我的 GitHub Pages」 | Creates the repository, pushes, enables Pages and confirms the live URL |
+| 「给 /æ/ 再加两个例词」 | Edits `phonetic_words.json`, adds the audio and runs the validator |
+| 「标题改成『三年级音标课』，主题色换成绿色」 | Edits `index.html` and checks the page |
+| 「把音标网站打开给我孩子用」 | Starts the server and opens the browser, on the LAN if you ask |
 
-## Project Structure
+The skill bundles a local server script, a data validator, articulation notes for all 48 symbols and a code map.
+
+## Project layout
 
 ```
-phonetic_symbol_web/
-├── index.html              # Main page
-├── phonetic_words.json     # Phonetic-to-words mapping data
-├── auto_download.py        # Auto-download script for phonetic audio/video
-├── extract_words.py        # Word extraction and download script
-├── video/                  # 48 phonetic video files (phonetic-1~48.mp4)
-├── words-voice/            # Word pronunciation files (word-xxx.mp3)
-├── docs/                   # Logo, screenshot, favicon
-└── .gitignore
-```
-
-## Quick Start
-
-### Run Locally
-
-No dependencies needed — open in a browser or start a local server:
-
-```bash
-# Option 1: Open index.html directly
-
-# Option 2: Python built-in server
-python3 -m http.server 8000
-```
-
-Open <http://localhost:8000> in your browser.
-
-### Usage
-
-1. An audio permission popup appears on first open — click "OK" to enable audio
-2. **Hover** over a symbol button → auto-plays the phonetic audio (3 times) and shows example words
-3. **Click an example word** → plays the word's pronunciation
-4. **Double-click** a symbol button → opens the detailed learning page
-
-### Download Resources (Optional)
-
-To re-download phonetic audio/video or word pronunciations:
-
-```bash
-# Download audio and video for 48 phonetic symbols
-python auto_download.py
-
-# Extract and download word pronunciations
-python extract_words.py
+├── index.html               # The whole site: markup, styles and behaviour
+├── phonetic_words.json      # Symbol number → example words
+├── SKILL.md                 # Agent Skill instructions
+├── scripts/
+│   ├── serve.py             # Local server, picks a free port
+│   └── validate_data.py     # Checks data against audio files
+├── references/
+│   ├── data-model.md        # Number mapping, page behaviour, code map
+│   └── symbol-guide.md      # Articulation guide and confusable pairs
+├── video/                   # Symbol pronunciation (phonetic-1 to 48.mp4)
+├── words-voice/             # Example-word audio (word-<word>.mp3)
+├── docs/                    # Logo, favicons, screenshots, social card
+├── auto_download.py         # Downloads symbol audio and video
+└── extract_words.py         # Downloads example words and their audio
 ```
 
 ## Deployment
 
-### GitHub Pages (Automated)
+### GitHub Pages
 
-A GitHub Actions workflow (`.github/workflows/deploy.yml`) is configured to automatically deploy to GitHub Pages on every push to `main`.
+1. Click **Fork**
+2. In your fork, go to **Settings → Pages** and set **Source** to `GitHub Actions`
+3. Push to `main`. The included `.github/workflows/deploy.yml` publishes the site to `https://<your-username>.github.io/phonetic_symbol_web/`
 
-Manual setup:
+### Any static server
 
-1. Go to **Settings → Pages** in the repository
-2. Set **Source** to `GitHub Actions**
-3. Push to `main` to trigger automatic deployment
-
-### Manual Deployment
-
-Since the project is pure static, deploy to any static server:
+The repository directory is the site root and there is no build step. `rsync` it to Nginx, upload it to object storage, or drop it into Vercel or Netlify:
 
 ```bash
-# Using Python
-python3 -m http.server 8000
-
-# Or using Nginx
-docker run -d -p 80:80 -v $(pwd):/usr/share/nginx/html nginx
+python3 -m http.server 8000                                   # Python
+docker run -d -p 80:80 -v "$(pwd)":/usr/share/nginx/html nginx  # Nginx
 ```
 
-## Notes
+## Re-download the media (optional)
 
-- Due to browser autoplay policies, first use requires a click to enable audio
-- Phonetic content is copyrighted by [yybabc.com](https://www.yyybabc.com/); this project is for learning purposes only
+All 48 clips and every example-word audio file ship with the repository. You rarely need this step.
+
+```bash
+pip install requests beautifulsoup4 tqdm
+python3 auto_download.py          # 48 symbols → audio/ and video/
+python3 extract_words.py          # Example words → words-voice/, rewrites phonetic_words.json
+python3 scripts/validate_data.py  # Check that data and audio agree
+```
+
+`extract_words.py` overwrites `phonetic_words.json`, so back up first if you added your own words. The scripts wait one second between requests; please keep it that way. The source site is not always reachable. If a download fails, the bundled media is unaffected.
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=boommanpro/phonetic_symbol_web&type=Date)](https://star-history.com/#boommanpro/phonetic_symbol_web&Date)
+
+## Releases
+
+| Version | What changed |
+| --- | --- |
+| [v1.1.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.1.0) | New logo and icons, Agent Skill, rewritten bilingual READMEs, fixed scraper tokens showing up as example words |
+| [v1.0.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.0.0) | GitHub Pages auto-deploy, MIT license, English README |
+| [v0.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.3.0) | Fixed first-click, tooltip overlap and playback issues |
+| [v0.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.2.0) | Example words and word audio for every symbol |
+| [v0.1.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.1.0) | First release: the 48-symbol chart with hover playback |
+
+The tags from v0.1.0 to v1.0.0 were added later from the commit history and point at the code as it was at the time.
+
+## Roadmap
+
+- [ ] Example-word panel for touch screens
+- [ ] Quizzes: listen and pick the symbol, minimal-pair drills
+- [ ] Single-file offline build with styles and audio inlined
+- [ ] Dark mode
+- [ ] More example words
 
 ## Contributing
 
-PRs are welcome, for example:
+Issues and pull requests are welcome. Local development:
 
-- Add more example words
-- Improve UI themes and animations
-- Add phonetic comparison practice
-- Support offline usage
+```bash
+python3 scripts/serve.py                 # start the site
+python3 scripts/validate_data.py         # after changing words or symbols; the last line must be OK
+```
 
-## License
+Before you open a PR, confirm that the page loads over HTTP, hovering works and the console is clean.
 
-[MIT License](LICENSE)
+## License and attribution
+
+- Code is released under the [MIT License](LICENSE).
+- The phonetic audio and video clips belong to [英语音标网](https://www.yyybabc.com/) and are included for learning purposes only.
+- `docs/logo.svg` is the vector master; the icons and favicons are exported from it.
