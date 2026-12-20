@@ -103,6 +103,7 @@ Any other server works too, for example `npx serve .` or `python3 -m http.server
 npx skills add boommanpro/phonetic_symbol_web
 
 # Option 2: clone into your agent's skills directory
+#   Claude Code uses ~/.claude/skills/, Cursor uses ~/.cursor/skills/, below is the shared location
 git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills/phonetic-symbol-web
 ```
 

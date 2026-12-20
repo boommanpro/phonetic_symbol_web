@@ -101,6 +101,7 @@ python3 scripts/serve.py        # 打开 http://127.0.0.1:8000，端口被占用
 npx skills add boommanpro/phonetic_symbol_web
 
 # 方式二：手动克隆到 Agent 的 skills 目录
+#   Claude Code 用 ~/.claude/skills/，Cursor 用 ~/.cursor/skills/，下面是通用位置
 git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills/phonetic-symbol-web
 ```
 
