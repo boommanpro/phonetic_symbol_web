@@ -38,3 +38,7 @@ lerna-debug.log*
 Thumbs.db
 .DS_Store
 Desktop.ini
+# Python
+__pycache__/
+*.pyc
+.venv/
