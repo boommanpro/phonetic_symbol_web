@@ -5,6 +5,8 @@
 //   · 由点击或点按触发的一串播放，先在手势里把要用到的音频元素各「解锁」一次（iOS 对每个元素单独算）
 //   · 播放被拦截时回到「未解锁」状态，不往控制台抛错
 
+import { store } from './store.js';
+
 const probe = document.createElement('audio');
 const canWebm = probe.canPlayType('audio/webm; codecs="opus"');
 // 能播 WebM 就用 WebM（体积约为 MP3 的一半）；播不了或文件损坏时自动换 MP3
@@ -15,7 +17,7 @@ const srcOf = (kind, key, ext) => (kind === 'symbol' ? `audio/phonetic-${key}.${
 const pool = new Map();          // "symbol:8" / "word:mass" -> HTMLAudioElement
 let ticket = 0;                  // 每次新的播放请求加一，旧的请求看到号码变了就自己退出
 let current = null;
-let rate = 1;
+let rate = store.get('slow', false) ? 0.75 : 1;     // 慢速播放：0.75 倍，音高不变
 let activated = false;
 const listeners = new Set();
 
@@ -148,10 +150,14 @@ export function sequence(model, id) {
   return [1, 2, 3].map(() => ({ kind: 'symbol', key: id })).concat(s.words.map(w => ({ kind: 'word', key: w })));
 }
 
-export function setRate(value) {
-  rate = value;
-  if (current) current.playbackRate = value;
+export function setSlow(on) {
+  rate = on ? 0.75 : 1;
+  store.set('slow', on);
+  if (current) current.playbackRate = rate;
 }
+
+export const isSlow = () => rate !== 1;
+export const getRate = () => rate;
 
 export function prefetch(list) {
   // 空闲时把音标音频先取回来，之后悬停一碰就响；每次只取一条，不抢带宽
@@ -167,7 +173,7 @@ export function prefetch(list) {
 }
 
 export const player = {
-  playSequence, sequence, setRate, prefetch, stop, on,
+  playSequence, sequence, setSlow, isSlow, getRate, prefetch, stop, on,
   get activated() { return activated; },
   videoUrl: id => `video/phonetic-${id}.mp4`,
 };

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="英语音标学习：48 个英语音标，鼠标悬停即读，例词跟读，双击查看发音要点、常见错误和易混对比。纯静态、零依赖，也是一个 Agent Skill。">
+  <meta name="description" content="英语音标学习：48 个英语音标，鼠标悬停即读，例词跟读，点开看口型视频、发音要点和易混对比。纯静态、零依赖，也是一个 Agent Skill。">
   <meta name="theme-color" content="#4361ee">
   <meta property="og:type" content="website">
   <meta property="og:title" content="英语音标学习 - English Phonetic Symbols">
-  <meta property="og:description" content="48 个英语音标 · 悬停即读 · 例词跟读 · 发音要点与易混对比">
+  <meta property="og:description" content="48 个英语音标 · 悬停即读 · 例词跟读 · 口型视频、发音要点与易混对比">
   <meta property="og:url" content="https://boommanpro.github.io/phonetic_symbol_web/">
   <meta property="og:image" content="https://boommanpro.github.io/phonetic_symbol_web/docs/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -15,7 +15,17 @@
   <link rel="icon" type="image/png" sizes="32x32" href="docs/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="docs/favicon-16x16.png">
   <link rel="apple-touch-icon" href="docs/apple-touch-icon.png">
-  <!-- 音标字体：三份子集一共 11.6 KB，提前加载，避免先用系统字体画一遍再跳变 -->
+  <script>
+    // 在样式表之前定好主题，避免闪一下：先看本机保存的设置，没有就跟随系统
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('psw.theme') || 'null');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) { /* 隐私模式下读不到，按浅色处理 */ }
+    })();
+  </script>
+  <!-- 音标字体：三份子集一共 11.6 KB，提前加载 -->
   <link rel="preload" href="fonts/noto-ipa-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/noto-ipa-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/noto-ipa-greek.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,24 +35,59 @@
 <body>
   <a class="skip" href="#chart">跳到音标表</a>
 
-  <div class="wrap">
-    <header class="site-head">
-      <img src="docs/logo-256.png" alt="" width="72" height="72">
-      <h1>英语音标学习</h1>
-      <p>鼠标悬停即读 · 双击查看发音要点</p>
-    </header>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img class="logo" src="docs/logo-256.png" alt="" width="34" height="34">
+      <span><span class="t1">英语音标学习</span><span class="t2">English Phonetic Symbols</span></span>
+    </a>
+    <div class="search" id="desktopSearch" role="search">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg>
+      <input id="search" type="search" placeholder="搜索音标或例词，如 æ、think" autocomplete="off" spellcheck="false" aria-label="搜索音标或例词">
+      <span class="count" role="status" aria-live="polite"></span>
+      <kbd id="searchKbd">Ctrl K</kbd>
+    </div>
+    <div class="actions">
+      <button type="button" class="iconbtn m-only" id="searchToggle" aria-label="搜索" aria-expanded="false"></button>
+      <button type="button" class="iconbtn" id="themeToggle" aria-label="切换深色模式" aria-pressed="false"></button>
+      <a class="gh" href="https://github.com/boommanpro/phonetic_symbol_web" rel="noopener">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.6l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>
+        <span>Star</span>
+      </a>
+    </div>
+  </header>
 
-    <main>
-      <noscript><p class="load-error">这个页面需要启用 JavaScript 才能显示音标表和播放发音。</p></noscript>
-      <div id="chart"></div>
-    </main>
+  <nav class="chips" aria-label="分类筛选与进度">
+    <div id="chips" class="chipset"></div>
+    <button type="button" class="filterbtn" id="onlyBtn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      <span class="fl">只看未掌握</span>
+    </button>
+    <div class="progress" title="已掌握的音标数">
+      <svg class="ring" viewBox="0 0 30 30" aria-hidden="true">
+        <circle cx="15" cy="15" r="12" fill="none" stroke="var(--line)" stroke-width="3.5"/>
+        <circle id="ringFg" cx="15" cy="15" r="12" fill="none" stroke="var(--primary)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 75.4" transform="rotate(-90 15 15)"/>
+      </svg>
+      <span>已掌握 <b id="masteredCount">0</b> / 48</span>
+      <button type="button" class="resetbtn" id="resetBtn" hidden>清空</button>
+    </div>
+  </nav>
 
-    <footer class="site-foot">
-      <p>48 个音标的发音素材来自 <a href="https://www.bbc.co.uk/learningenglish/" rel="noopener">BBC Learning English</a>，本站仅用于学习交流。</p>
-      <p><a href="https://github.com/boommanpro/phonetic_symbol_web">GitHub</a> · 音标字体：<a href="https://fonts.google.com/noto/specimens/Noto+Sans" rel="noopener">Noto Sans</a>（SIL OFL）</p>
-    </footer>
-  </div>
+  <main class="layout">
+    <div class="chart-wrap">
+      <div id="chart" class="chart"></div>
+      <div class="empty" id="empty" hidden>没有符合条件的音标，换个关键词或取消筛选试试。</div>
+    </div>
+    <aside class="panel" id="panel" aria-label="音标详情"></aside>
+  </main>
 
+  <footer class="site-foot">
+    <p>音频与口型视频素材来自 <a href="https://www.bbc.co.uk/learningenglish/" rel="noopener">BBC Learning English</a>，仅供学习交流。· 音标字体 <a href="https://fonts.google.com/noto/specimens/Noto+Sans" rel="noopener">Noto Sans</a>（SIL OFL）</p>
+    <p><a href="https://github.com/boommanpro/phonetic_symbol_web">GitHub</a> · 进度只保存在本机浏览器</p>
+  </footer>
+
+  <dialog class="sheet" id="sheet" aria-label="音标详情"></dialog>
+
+  <noscript><p class="load-error">这个页面需要启用 JavaScript 才能显示音标表和播放发音。</p></noscript>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
