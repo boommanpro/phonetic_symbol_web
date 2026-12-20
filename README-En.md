@@ -4,7 +4,7 @@
 
 <h1 align="center">English Phonetic Symbols · 英语音标学习</h1>
 
-<p align="center">All 48 English IPA symbols. Hover to listen, with example words. Pure static, zero dependencies, and an Agent Skill.</p>
+<p align="center">All 48 English IPA symbols. Hover to listen, with example words; open a symbol to see how it is made. Pure static, zero dependencies, zero external requests, and an Agent Skill.</p>
 
 <p align="center">
   English · <a href="README.md">中文</a> · <a href="https://boommanpro.github.io/phonetic_symbol_web/">Live demo →</a>
@@ -12,14 +12,16 @@
 
 <p align="center">
   <a href="https://github.com/boommanpro/phonetic_symbol_web/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=ffd60a"></a>
-  <a href="https://github.com/phonetic_symbol_web/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=4cc9f0"></a>
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=4cc9f0"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/boommanpro/phonetic_symbol_web?style=flat-square&color=4361ee"></a>
   <a href="https://github.com/boommanpro/phonetic_symbol_web/releases"><img alt="Release" src="https://img.shields.io/github/v/release/boommanpro/phonetic_symbol_web?style=flat-square&color=ef476f"></a>
   <img alt="Last commit" src="https://img.shields.io/github/last-commit/boommanpro/phonetic_symbol_web?style=flat-square">
+  <a href="https://github.com/boommanpro/phonetic_symbol_web/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/ci.yml?branch=main&style=flat-square&label=ci"></a>
   <a href="https://github.com/boommanpro/phonetic_symbol_web/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/deploy.yml?branch=main&style=flat-square&label=deploy"></a>
   <a href="https://boommanpro.github.io/phonetic_symbol_web/"><img alt="Demo" src="https://img.shields.io/badge/demo-GitHub%20Pages-4361ee?style=flat-square&logo=githubpages&logoColor=white"></a>
   <a href="SKILL.md"><img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-brightgreen?style=flat-square"></a>
   <img alt="48 symbols" src="https://img.shields.io/badge/symbols-48-ffb703?style=flat-square">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ec4b6?style=flat-square">
   <a href="https://github.com/boommanpro/phonetic_symbol_web/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
 </p>
 
@@ -27,32 +29,33 @@
 
 ## What it is
 
-An interactive page for learning English phonetic symbols. The 48 symbols are laid out as a chart; rest the mouse on one and it repeats the sound, then reads through its example words. No textbook, no clicking around.
+An interactive page for learning English phonetic symbols. The 48 symbols are laid out as a chart: rest the mouse on one and it repeats the sound, then reads through its example words. Double-click a symbol to see how it is produced, where Chinese speakers usually go wrong, and which other sound it is most easily confused with. No textbook, and no need to leave the page.
 
-It is deliberately small: one HTML file, one JSON file and a set of audio and video clips. No framework, no build step, no dependencies. It is also an Agent Skill: install it and let an agent run the site for you, deploy it, change its content, or coach you through pronunciation.
+It is deliberately small: the page itself is 56 KB, loads no third-party scripts, and still works offline or behind a firewall. No framework, no build step, no dependencies. It is also an Agent Skill: install it and let an agent run the site for you, deploy it, change its content, or coach you through pronunciation.
 
 The interface text is in Chinese, aimed at Chinese speakers learning English. The skill instructions are in Chinese as well.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Desktop screenshot: hovering /ɑ:/ shows its example words" width="880" />
+  <img src="docs/screenshot.png" alt="Desktop screenshot: hovering /æ/ shows its example words and plays them" width="880" />
 </p>
 
 <table>
 <tr>
-<td align="center" width="300"><img src="docs/screenshot-mobile.png" alt="Mobile screenshot" width="290" /></td>
+<td align="center" width="300"><img src="docs/screenshot-mobile.png" alt="Mobile screenshot: symbol details" width="290" /></td>
 <td>
 
 <h4>How to use it</h4>
 
 <table>
-<tr><td>First visit</td><td>Click 「我知道了」 to enable sound. Browsers require a user interaction before a page may play audio</td></tr>
+<tr><td>First visit</td><td>A small notice at the bottom of the page says 「点按任意位置开启声音」 (tap anywhere to enable sound). Click anywhere or press any key. Browsers require one interaction before a page may play audio</td></tr>
 <tr><td>Hover a symbol</td><td>Loops: the symbol 3 times, then each example word. Stops when the pointer leaves</td></tr>
 <tr><td>Click a symbol</td><td>Plays the symbol once</td></tr>
+<tr><td>Double-click a symbol</td><td>Opens its details on the page: example words with their transcription, articulation tips, common mistakes and the closest confusable sound</td></tr>
 <tr><td>Hover or click a word</td><td>Reads that word</td></tr>
-<tr><td>Double-click a symbol</td><td>Opens the detail page for that symbol</td></tr>
+<tr><td>Keyboard</td><td>Tab moves the focus, Enter plays, Shift+Enter opens the details, Esc closes them</td></tr>
 </table>
 
-<p>Touch screens have no hover: tapping a symbol plays it once, and the example-word list does not stay open. A mobile word panel is on the <a href="#roadmap">Roadmap</a>.</p>
+<p>Touch screens have no hover: tapping a symbol plays it once, tapping twice opens its details.</p>
 
 </td>
 </tr>
@@ -62,21 +65,45 @@ The interface text is in Chinese, aimed at Chinese speakers learning English. Th
 
 - **All 48 symbols**: 20 vowels and 28 consonants, grouped as long vowels, short vowels, diphthongs, voiceless and voiced consonants
 - **Hover to listen**: the loop starts when the pointer lands on a symbol and stops when it leaves
-- **Example words**: 3 per symbol, 144 in total, every one with audio
-- **Zero dependencies**: nothing to install, nothing to build, runs on any static server
+- **Example words**: 3 per symbol, 144 in total, every one with audio and an IPA transcription
+- **Details on the page**: articulation tips, the mistakes Chinese speakers make and the closest confusable sound, without leaving the site
+- **Zero dependencies, zero external requests**: styles, scripts, fonts and data all live in the repository, so it works offline
+- **Consistent glyphs**: an 11.6 KB font subset makes the symbols look the same on Mac, Windows and Android
+- **Keyboard friendly**: everything can be done without a mouse
 - **Agent Skill**: installable in tools that support Agent Skills, such as Claude Code, Cursor and ZCode. See [Use it as an Agent Skill](#use-it-as-an-agent-skill)
+
+## Size and speed
+
+v1.2.0 slimmed the whole site down:
+
+| | v1.1.0 | v1.2.0 |
+| --- | --- | --- |
+| Downloaded by one hover | 573 KB (a 1080p video, used only for its sound) | about 6 KB (WebM) or 12 KB (MP3) |
+| Page itself | 29 KB plus Tailwind 407 KB and Font Awesome 102 KB from a CDN | 56 KB, about 18 KB gzipped |
+| External requests | 3 CDN scripts, one of them render-blocking | 0 |
+| Audio and video in total | 17.6 MB | 4.2 MB |
+| Loudness of the clips | average volume differs by 26 dB | aligned to about −22 dB |
+
+How:
+
+- **Audio and video are separate files.** Hovering plays a small audio-only file, shipped as WebM (Opus, smaller) and MP3 (most compatible); the browser picks the one it can play.
+- **The CSS is written by hand.** The whole page needs under 10 KB of it, with no Tailwind compiled at runtime from a CDN.
+- **The font keeps only the characters in use.** Noto Sans (SIL OFL), cut down to the 38 glyphs the 48 symbols need.
+- **Every clip is normalised.** Average volume is aligned when the media is built, so moving between symbols never jumps in loudness.
 
 ## The 48 symbols
 
+<!-- symbols-en:start -->
 | Group | Count | Symbols |
 | --- | --- | --- |
-| Long vowels | 5 | /i:/ /ɜ:/ /ɑ:/ /ɔ:/ /u:/ |
+| Long vowels | 5 | /iː/ /ɜː/ /ɑː/ /ɔː/ /uː/ |
 | Short vowels | 7 | /ɪ/ /e/ /æ/ /ə/ /ʌ/ /ɒ/ /ʊ/ |
 | Diphthongs | 8 | /eɪ/ /aɪ/ /ɔɪ/ /aʊ/ /əʊ/ /ɪə/ /eə/ /ʊə/ |
 | Voiceless consonants | 11 | /p/ /t/ /k/ /f/ /s/ /ʃ/ /θ/ /h/ /tʃ/ /ts/ /tr/ |
 | Voiced consonants | 17 | /b/ /d/ /g/ /v/ /z/ /ʒ/ /ð/ /r/ /dʒ/ /dz/ /dr/ /m/ /n/ /ŋ/ /l/ /w/ /j/ |
+<!-- symbols-en:end -->
 
-Example words, articulation tips and common mistakes for Chinese speakers are in [references/symbol-guide.md](references/symbol-guide.md) (Chinese).
+Example words, articulation tips and common mistakes for Chinese speakers are in [references/symbol-guide.md](references/symbol-guide.md) (Chinese); the page shows the same text when you double-click a symbol.
 
 ## Quick start
 
@@ -90,7 +117,7 @@ python3 scripts/serve.py        # opens http://127.0.0.1:8000, moves to the next
 
 Any other server works too, for example `npx serve .` or `python3 -m http.server 8000`.
 
-> **Do not open `index.html` by double-clicking it.** The page loads its word data with `fetch`, which browsers block on `file://`, so hovering only shows 「加载单词数据中…」.
+> **Do not open `index.html` by double-clicking it.** The page loads its data with `fetch`, which browsers block on `file://`; the page then shows how to serve it over HTTP instead.
 
 ## Use it as an Agent Skill
 
@@ -113,8 +140,8 @@ git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills
 | --- | --- |
 | 「帮我练一下 /θ/ 和 /ð/ 的区别」 | Starts the site locally and coaches you through the contrast using the articulation guide |
 | 「把这个音标网站部署到我的 GitHub Pages」 | Creates the repository, pushes, enables Pages and confirms the live URL |
-| 「给 /æ/ 再加两个例词」 | Edits `phonetic_words.json`, adds the audio and runs the validator |
-| 「标题改成『三年级音标课』，主题色换成绿色」 | Edits `index.html` and checks the page |
+| 「给 /æ/ 再加两个例词」 | Edits `data/symbols.json`, adds the audio and transcription, and runs the validator |
+| 「标题改成『三年级音标课』，主题色换成绿色」 | Edits `index.html` and `css/style.css`, then checks the page |
 | 「把音标网站打开给我孩子用」 | Starts the server and opens the browser, on the LAN if you ask |
 
 The skill bundles a local server script, a data validator, articulation notes for all 48 symbols and a code map.
@@ -122,20 +149,23 @@ The skill bundles a local server script, a data validator, articulation notes fo
 ## Project layout
 
 ```
-├── index.html               # The whole site: markup, styles and behaviour
-├── phonetic_words.json      # Symbol number → example words
-├── SKILL.md                 # Agent Skill instructions
+├── index.html               # Page skeleton
+├── css/style.css            # All styles; colours and fonts are defined once in :root
+├── js/                      # Entry point, chart, details, audio engine, data loading
+├── data/symbols.json        # The single source of truth: symbols, words, tips, confusable pairs, transcriptions
+├── fonts/                   # Font subset for the symbols (Noto Sans, SIL OFL)
+├── audio/                   # Pronunciation: phonetic-N and word-<word>, as MP3 and WebM
+├── video/                   # Mouth videos for the 48 symbols (phonetic-N.mp4)
 ├── scripts/
 │   ├── serve.py             # Local server, picks a free port
-│   └── validate_data.py     # Checks data against audio files
-├── references/
-│   ├── data-model.md        # Number mapping, page behaviour, code map
-│   └── symbol-guide.md      # Articulation guide and confusable pairs
-├── video/                   # Symbol pronunciation (phonetic-1 to 48.mp4)
-├── words-voice/             # Example-word audio (word-<word>.mp3)
+│   ├── validate_data.py     # Checks data, media and docs agree
+│   ├── sync_docs.py         # Writes the data tables into the READMEs and references
+│   ├── build_media.py       # Raw downloads → audio/ and video/
+│   └── auto_download.py, extract_words.py   # Re-download the media (optional)
+├── tests/smoke.py           # Walks through the page in a real browser
+├── references/              # Number mapping, code map, articulation guide
 ├── docs/                    # Logo, favicons, screenshots, social card
-├── auto_download.py         # Downloads symbol audio and video
-└── extract_words.py         # Downloads example words and their audio
+└── SKILL.md                 # Agent Skill instructions
 ```
 
 ## Deployment
@@ -146,6 +176,8 @@ The skill bundles a local server script, a data validator, articulation notes fo
 2. In your fork, go to **Settings → Pages** and set **Source** to `GitHub Actions`
 3. Push to `main`. The included `.github/workflows/deploy.yml` publishes the site to `https://<your-username>.github.io/phonetic_symbol_web/`
 
+Every push also runs [CI](.github/workflows/ci.yml): it validates the data and then walks through the page in a browser.
+
 ### Any static server
 
 The repository directory is the site root and there is no build step. `rsync` it to Nginx, upload it to object storage, or drop it into Vercel or Netlify:
@@ -155,18 +187,31 @@ python3 -m http.server 8000                                   # Python
 docker run -d -p 80:80 -v "$(pwd)":/usr/share/nginx/html nginx  # Nginx
 ```
 
-## Re-download the media (optional)
+## Data and media
+
+Everything lives in one file, `data/symbols.json`. The tables in this README and in `references/` are generated from it, and the page reads it too:
+
+```bash
+python3 scripts/sync_docs.py       # after editing the data: refresh the generated tables
+python3 scripts/validate_data.py   # data, audio and docs agree; the last line must be OK
+```
+
+To add an example word: add it to the symbol's `words` in `data/symbols.json`, add its transcription under `transcriptions`, put `raw/words/word-<word>.mp3` in place, then run `python3 scripts/build_media.py` and the two commands above.
+
+### Re-download the media (optional)
 
 All 48 clips and every example-word audio file ship with the repository. You rarely need this step.
 
 ```bash
 pip install requests beautifulsoup4 tqdm
-python3 auto_download.py          # 48 symbols → audio/ and video/
-python3 extract_words.py          # Example words → words-voice/, rewrites phonetic_words.json
-python3 scripts/validate_data.py  # Check that data and audio agree
+python3 scripts/auto_download.py        # 48 symbols → raw/video/
+python3 scripts/extract_words.py        # Example words → raw/words/, written back to data/symbols.json
+python3 scripts/build_media.py          # raw/ → audio/ and video/ (needs ffmpeg)
+python3 scripts/sync_docs.py
+python3 scripts/validate_data.py
 ```
 
-`extract_words.py` overwrites `phonetic_words.json`, so back up first if you added your own words. The scripts wait one second between requests; please keep it that way. The source site is not always reachable. If a download fails, the bundled media is unaffected.
+`extract_words.py` overwrites the words of every symbol it managed to scrape, so back up first if you added your own. The scripts wait one second between requests; please keep it that way. The source site is not always reachable. If a download fails, the bundled media is unaffected.
 
 ## Star History
 
@@ -176,6 +221,7 @@ python3 scripts/validate_data.py  # Check that data and audio agree
 
 | Version | What changed |
 | --- | --- |
+| [v1.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.2.0) | No CDN dependencies, media down from 17.6 MB to 4.2 MB, aligned loudness, bundled IPA font, details on the page instead of an external site, non-blocking sound notice |
 | [v1.1.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.1.0) | New logo and icons, Agent Skill, rewritten bilingual READMEs, fixed scraper tokens showing up as example words |
 | [v1.0.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.0.0) | GitHub Pages auto-deploy, MIT license, English README |
 | [v0.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.3.0) | Fixed first-click, tooltip overlap and playback issues |
@@ -186,10 +232,13 @@ The tags from v0.1.0 to v1.0.0 were added later from the commit history and poin
 
 ## Roadmap
 
+- [x] Separate audio from video, no CDN, bundled IPA font, details on the page (v1.2.0)
 - [ ] Example-word panel for touch screens
+- [ ] Mouth videos in the details
+- [ ] Alternating playback for confusable pairs, slow playback
+- [ ] Search, dark mode, mastered marks
 - [ ] Quizzes: listen and pick the symbol, minimal-pair drills
-- [ ] Single-file offline build with styles and audio inlined
-- [ ] Dark mode
+- [ ] Offline use (PWA)
 - [ ] More example words
 
 ## Contributing
@@ -198,13 +247,15 @@ Issues and pull requests are welcome. Local development:
 
 ```bash
 python3 scripts/serve.py                 # start the site
-python3 scripts/validate_data.py         # after changing words or symbols; the last line must be OK
+python3 scripts/validate_data.py         # after changing the data; the last line must be OK
+python3 tests/smoke.py                   # walk through the page in a browser (needs playwright)
 ```
 
-Before you open a PR, confirm that the page loads over HTTP, hovering works and the console is clean.
+Before you open a PR, make sure CI is green: the data check, the docs check and the browser smoke test.
 
 ## License and attribution
 
 - Code is released under the [MIT License](LICENSE).
-- The phonetic audio and video clips belong to [英语音标网](https://www.yyybabc.com/) and are included for learning purposes only.
+- The audio and mouth-video clips come from [BBC Learning English](https://www.bbc.co.uk/learningenglish/). Copyright belongs to the rights holders; they are included for learning purposes only.
+- The font for the symbols is a subset of [Noto Sans](https://fonts.google.com/noto/specimens/Noto+Sans), licensed under the [SIL Open Font License 1.1](fonts/OFL.txt).
 - `docs/logo.svg` is the vector master; the icons and favicons are exported from it.
