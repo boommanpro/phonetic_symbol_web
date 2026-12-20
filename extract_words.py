@@ -68,7 +68,8 @@ def extract_words_from_page(page_content, page_id):
                 # 使用正则表达式从src中提取单词名
                 import re
                 # 匹配路径中的单词名，例如 words/bird.aac 中的 bird
-                match = re.search(r'/([^/]+)\.(?:aac|mp3|wav)', audio_url)
+                # 只接受纯字母的单词名，过滤掉 long_vowel_i 这类音标自身发音的内部文件名
+                match = re.search(r'/([A-Za-z]+)\.(?:aac|mp3|wav)', audio_url)
                 if match:
                     word = match.group(1)
                     words.append(word)
