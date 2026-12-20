@@ -3,7 +3,11 @@
 """
 英语音标音视频自动下载脚本
 
-此脚本会自动访问英语音标网站，提取并下载所有48个音标的音频和视频文件
+此脚本会访问英语音标网站，把 48 个音标的原始音频和视频下载到 raw/ 目录。
+下载完以后运行 scripts/build_media.py 转成站点使用的文件，再运行 scripts/sync_docs.py 和 validate_data.py。
+
+原始素材不入库（.gitignore 里有 raw/）。源站不一定能访问，仓库自带的 audio/ 和 video/ 是完整的，
+一般用不到这个脚本；需要原始素材时也可以从 v1.1.0 及更早的标签里取回。
 """
 
 import os
@@ -14,13 +18,18 @@ from bs4 import BeautifulSoup
 from tqdm import tqdm
 import re
 import logging
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent      # 仓库根目录
+RAW = ROOT / 'raw'                               # 原始素材，不入库
+os.makedirs(RAW, exist_ok=True)
 
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler("download.log"),
+        logging.FileHandler(RAW / "download.log"),
         logging.StreamHandler()
     ]
 )
@@ -29,9 +38,9 @@ logger = logging.getLogger(__name__)
 # 确保目录存在
 def ensure_directories():
     """确保audio和video目录存在"""
-    for dir_name in ['audio', 'video']:
-        if not os.path.exists(dir_name):
-            os.makedirs(dir_name)
+    for dir_name in [RAW / 'audio', RAW / 'video']:
+        if not dir_name.exists():
+            dir_name.mkdir(parents=True)
             logger.info(f"已创建目录: {dir_name}")
 
 # 获取页面内容
@@ -195,7 +204,7 @@ def download_media_for_page(page_id):
     # 下载音频文件
     audio_success = False
     if media_urls['audio']:
-        audio_path = f"audio/phonetic-{page_id}.mp3"
+        audio_path = str(RAW / f"audio/phonetic-{page_id}.mp3")
         audio_success = download_file(media_urls['audio'], audio_path)
     else:
         logger.warning(f"未找到音频URL (页面ID: {page_id})")
@@ -203,7 +212,7 @@ def download_media_for_page(page_id):
     # 下载视频文件
     video_success = False
     if media_urls['video']:
-        video_path = f"video/phonetic-{page_id}.mp4"
+        video_path = str(RAW / f"video/phonetic-{page_id}.mp4")
         video_success = download_file(media_urls['video'], video_path)
     else:
         logger.warning(f"未找到视频URL (页面ID: {page_id})")
@@ -255,8 +264,8 @@ def main():
     print(f"成功下载: {success_count} 个页面的媒体文件")
     print(f"下载失败: {fail_count} 个页面的媒体文件")
     print("="*60)
-    print("\n下载完成！您可以查看download.log文件获取详细信息。")
-    print("请在浏览器中打开index.html开始使用音标学习网站。")
+    print("\n下载完成！详细信息见 raw/download.log。")
+    print("接下来: python3 scripts/build_media.py && python3 scripts/validate_data.py")
 
 if __name__ == "__main__":
     main()

@@ -1,93 +1,132 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校验音标数据与媒体资源是否一致。
+"""校验 data/symbols.json 与媒体、文档是否一致。
 
-检查三件事：
-  1. index.html 里的每个音标按钮都能在 phonetic_words.json 里找到数据，并且有发音文件
-  2. phonetic_words.json 里的每个例词都是纯字母单词，并且有对应的 words-voice/word-<单词>.mp3
-  3. 没有重复例词；未被引用的音频文件只给警告
+检查这些事：
+  1. 48 个音标编号连续、各归一个分类，例词是纯字母单词且不重复
+  2. 每个例词都有音标标注，标注能拆成 48 个音标里的字符，并且包含它所属的音标
+  3. 易混对指向真实存在的音标
+  4. 音频（MP3 和 WebM 各一份）和口型视频都在
+  5. README 和 references/ 里的生成表格与数据一致
 
 最后一行输出 OK 且退出码为 0 才算通过。
 
 用法:
-    python3 scripts/validate_data.py            # 校验当前仓库
-    python3 scripts/validate_data.py <目录>     # 校验指定目录
+    python3 scripts/validate_data.py
 """
 
-import json
 import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import datalib  # noqa: E402
+import sync_docs  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORD_RE = re.compile(r"[A-Za-z]+")
-BUTTON_RE = re.compile(r"/d(\d+)\.html")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")      # 说明文字必须含中文，防止把例词列表错填进要点
 
 
 def main():
-    root = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.dirname(
-        os.path.dirname(os.path.abspath(__file__))
-    )
     errors, warnings = [], []
+    data = datalib.load()
+    symbols = data["symbols"]
+    by_id = {s["id"]: s for s in symbols}
 
-    data_path = os.path.join(root, "phonetic_words.json")
-    html_path = os.path.join(root, "index.html")
-    if not os.path.exists(data_path):
-        sys.exit(f"找不到 {data_path}")
-    if not os.path.exists(html_path):
-        sys.exit(f"找不到 {html_path}")
-    with open(data_path, encoding="utf-8") as f:
-        data = json.load(f)
-    with open(html_path, encoding="utf-8") as f:
-        button_ids = sorted({int(n) for n in BUTTON_RE.findall(f.read())})
+    if sorted(by_id) != list(range(1, 49)):
+        errors.append("音标编号必须是 1 到 48，且不能重复")
+    if [s["id"] for s in symbols] != sorted(by_id):
+        errors.append("symbols 需要按编号升序排列")
 
-    if not button_ids:
-        errors.append("index.html 里没有找到音标按钮（链接形如 …/d1.html）")
-    for n in button_ids:
-        if str(n) not in data:
-            errors.append(f'phonetic_words.json 缺少键 "{n}"（index.html 中有 d{n}.html 按钮）')
-        has_audio = any(
-            os.path.exists(os.path.join(root, d, f"phonetic-{n}.{ext}"))
-            for d, ext in (("video", "mp4"), ("audio", "mp3"))
-        )
-        if not has_audio:
-            errors.append(f"音标 {n} 没有发音文件（video/phonetic-{n}.mp4 或 audio/phonetic-{n}.mp3）")
+    # 分类
+    placed = [n for c in data["categories"] for n in c["symbols"]]
+    if sorted(placed) != list(range(1, 49)):
+        errors.append("每个音标必须恰好属于一个分类（现在分类里一共出现 " + f"{len(placed)} 次）")
+    for c in data["categories"]:
+        if not c["symbols"]:
+            errors.append(f'分类 "{c["id"]}" 是空的')
+        for n in c["symbols"]:
+            if n not in by_id:
+                errors.append(f'分类 "{c["id"]}" 引用了不存在的音标 {n}')
 
-    total_words = 0
-    for key in sorted(data, key=lambda k: int(k)):
-        words = data[key]
-        if not isinstance(words, list) or not words:
-            errors.append(f'"{key}" 的值必须是例词数组')
-            continue
-        total_words += len(words)
+    # 音标与例词
+    total = 0
+    for s in symbols:
+        n = s["id"]
+        if not s.get("symbol") or "/" in s["symbol"]:
+            errors.append(f"音标 {n} 的 symbol 不能为空，也不能带斜杠")
+        words = s["words"]
+        if not words:
+            errors.append(f"音标 {n} 没有例词")
         if len(set(words)) != len(words):
-            errors.append(f'"{key}" 中有重复例词')
-        if int(key) not in button_ids:
-            warnings.append(f'phonetic_words.json 的键 "{key}" 在 index.html 里没有对应按钮')
-        for word in words:
-            if not WORD_RE.fullmatch(word):
-                errors.append(f'"{key}": "{word}" 不是纯字母单词（例词即文件名，不能用下划线或数字）')
-            if not os.path.exists(os.path.join(root, "words-voice", f"word-{word}.mp3")):
-                errors.append(f'"{key}": 例词 "{word}" 缺少 words-voice/word-{word}.mp3')
+            errors.append(f"音标 {n} 的例词有重复")
+        for field, label in (("tip", "发音要点"), ("mistake", "常见错误")):
+            text = s.get(field) or ""
+            if not text:
+                errors.append(f"音标 {n} 缺少{label}")
+            elif not CJK_RE.search(text) or "," in text and all(w in text for w in words):
+                errors.append(f"音标 {n} 的{label}填的不是说明文字: {text!r}")
+        total += len(words)
+        for w in words:
+            if not WORD_RE.fullmatch(w):
+                errors.append(f'音标 {n}: 例词 "{w}" 不是纯字母单词（例词就是音频文件名）')
+        for ext in ("mp3", "webm"):
+            if not os.path.exists(os.path.join(ROOT, "audio", f"phonetic-{n}.{ext}")):
+                errors.append(f"缺少 audio/phonetic-{n}.{ext}")
+        if not os.path.exists(os.path.join(ROOT, "video", f"phonetic-{n}.mp4")):
+            errors.append(f"缺少 video/phonetic-{n}.mp4")
 
-    referenced = {f"word-{w}.mp3" for words in data.values() for w in words}
-    voice_dir = os.path.join(root, "words-voice")
-    if os.path.isdir(voice_dir):
-        for name in sorted(os.listdir(voice_dir)):
-            if not name.endswith(".mp3") or name in referenced:
-                continue
-            # 带下划线的是音标自身发音的原始文件（如 word-long_vowel_i.mp3），站点不引用，属于正常保留
-            if not WORD_RE.fullmatch(name[len("word-"):-len(".mp3")]):
-                continue
-            warnings.append(f"words-voice/{name} 没有被任何例词引用")
+    # 例词音标
+    used = datalib.unique_words(data)
+    trans = data["transcriptions"]
+    for w in used:
+        if w not in trans:
+            errors.append(f'例词 "{w}" 没有音标标注')
+            continue
+        try:
+            tokens = datalib.parse_ipa(trans[w], data)
+        except ValueError as e:
+            errors.append(str(e))
+            continue
+        owners = [s["id"] for s in symbols if w in s["words"]]
+        for n in owners:
+            if by_id[n]["symbol"] not in tokens:
+                errors.append(f'例词 "{w}" 标为 /{trans[w]}/，里面没有音标 {by_id[n]["symbol"]}（第 {n} 个）')
+    for w in trans:
+        if w not in used:
+            warnings.append(f'音标标注里的 "{w}" 没有被任何例词使用')
+
+    # 易混对
+    for p in data["pairs"]:
+        if p["a"] not in by_id or p["b"] not in by_id or p["a"] == p["b"]:
+            errors.append(f'易混对 {p["a"]}–{p["b"]} 不合法')
+        if not p.get("aDesc") or not p.get("bDesc"):
+            errors.append(f'易混对 {p["a"]}–{p["b"]} 缺少说明')
+    without = [by_id[n]["symbol"] for n in by_id if datalib.partner_of(data, n) is None]
+    if without:
+        print(f"INFO  没有设置易混对比的音标: {' '.join('/' + x + '/' for x in without)}")
+
+    # 多余的音频
+    referenced = {f"phonetic-{n}.{e}" for n in by_id for e in ("mp3", "webm")} | {f"word-{w}.{e}" for w in used for e in ("mp3", "webm")}
+    audio_dir = os.path.join(ROOT, "audio")
+    for name in sorted(os.listdir(audio_dir)) if os.path.isdir(audio_dir) else []:
+        if name not in referenced:
+            warnings.append(f"audio/{name} 没有被引用")
+
+    # 文档
+    errors += sync_docs.outdated(ROOT, data)
 
     for w in warnings:
         print(f"WARN  {w}")
     for e in errors:
         print(f"ERROR {e}")
     if errors:
-        print(f"FAILED: {len(button_ids)} 个音标 · {total_words} 个例词 · {len(errors)} 个错误")
+        print(f"FAILED: {len(errors)} 个错误")
         sys.exit(1)
-    print(f"OK: {len(button_ids)} 个音标 · {total_words} 个例词 · 无错误")
+    audio = sum(os.path.getsize(os.path.join(audio_dir, f)) for f in os.listdir(audio_dir))
+    print(f"OK: {len(symbols)} 个音标 · {total} 条例词（{len(used)} 个不重复）· {len(data['pairs'])} 组易混对 · "
+          f"音频 {audio / 1024:.0f} KB · 文档已同步")
 
 
 if __name__ == "__main__":

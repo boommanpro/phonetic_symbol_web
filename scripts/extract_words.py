@@ -3,8 +3,15 @@
 """
 英语音标单词提取和下载脚本
 
-此脚本会自动访问英语音标网站，从d1.html到d48.html提取单词信息
-并下载相关单词发音到words-voice目录
+此脚本会访问英语音标网站，从 d1.html 到 d48.html 提取例词，把例词发音下载到 raw/words/，
+并用抓到的例词更新 data/symbols.json 里对应音标的 words（只改写抓取成功的那些音标）。
+
+之后还要三步，缺一不可:
+    python3 scripts/build_media.py      # raw/words → audio/word-<单词>.mp3 和 .webm
+    给新例词在 data/symbols.json 的 transcriptions 里补上音标标注
+    python3 scripts/sync_docs.py && python3 scripts/validate_data.py
+
+源站不一定能访问，仓库自带的数据和音频是完整的，一般用不到这个脚本。
 """
 
 import os
@@ -15,13 +22,21 @@ from bs4 import BeautifulSoup
 from tqdm import tqdm
 import logging
 import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent      # 仓库根目录
+RAW = ROOT / 'raw'                                 # 原始素材，不入库
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import datalib  # noqa: E402
+
+os.makedirs(RAW, exist_ok=True)
 
 # 配置日志
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(levelname)s - %(message)s',
     handlers=[
-        logging.FileHandler("extract_words.log"),
+        logging.FileHandler(RAW / "extract_words.log"),
         logging.StreamHandler()
     ]
 )
@@ -29,10 +44,10 @@ logger = logging.getLogger(__name__)
 
 # 确保目录存在
 def ensure_directories():
-    """确保words-voice目录存在"""
-    if not os.path.exists('words-voice'):
-        os.makedirs('words-voice')
-        logger.info(f"已创建目录: words-voice")
+    """确保 raw/words 目录存在"""
+    if not (RAW / 'words').exists():
+        (RAW / 'words').mkdir(parents=True)
+        logger.info("已创建目录: raw/words")
 
 # 获取页面内容
 def get_page_content(url):
@@ -118,7 +133,7 @@ def download_word_audio(url, word):
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36'
         }
         
-        save_path = f"words-voice/word-{word}.mp3"
+        save_path = str(RAW / f"words/word-{word}.mp3")
         
         # 流式下载文件
         with requests.get(url, headers=headers, stream=True, timeout=30) as r:
@@ -202,7 +217,7 @@ def main():
     print("英语音标单词提取和下载脚本")
     print("="*60)
     print("\n此脚本将自动从d1.html到d48.html提取单词信息并下载发音文件。")
-    print("下载的文件将保存在words-voice目录中。\n")
+    print("下载的文件将保存在 raw/words 目录中，例词会写回 data/symbols.json。\n")
     
     # 确保目录存在
     ensure_directories()
@@ -231,10 +246,17 @@ def main():
         if page_id < 48:
             time.sleep(1)
     
-    # 保存单词映射为JSON文件，供前端使用
-    with open('phonetic_words.json', 'w', encoding='utf-8') as f:
-        json.dump(phonetic_words_map, f, ensure_ascii=False, indent=2)
-    logger.info("单词映射已保存到phonetic_words.json")
+    # 把抓到的例词写回唯一的数据源
+    data = datalib.load()
+    known = {s['id'] for s in data['symbols']}
+    updated = []
+    for key, ws in phonetic_words_map.items():
+        n = int(key)
+        if n in known:
+            data['symbols'][n - 1]['words'] = ws
+            updated.append(n)
+    datalib.save(data)
+    logger.info(f"例词已写回 data/symbols.json: {updated}")
     
     # 统计结果
     end_time = time.time()
@@ -248,8 +270,8 @@ def main():
     print(f"提取单词总数: {total_words} 个")
     print(f"成功下载单词发音: {downloaded_words_count} 个")
     print("="*60)
-    print("\n处理完成！单词映射已保存到phonetic_words.json")
-    print("请在浏览器中打开index.html开始使用带有单词功能的音标学习网站。")
+    print("处理完成！例词已写回 data/symbols.json")
+    print("接下来: python3 scripts/build_media.py，补全新例词的音标标注，再运行 python3 scripts/validate_data.py")
 
 if __name__ == "__main__":
     main()
