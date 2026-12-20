@@ -6,6 +6,7 @@
     python3 tests/smoke.py                 # 用 Chromium
     python3 tests/smoke.py --browser webkit
     python3 tests/smoke.py --headed        # 弹出窗口，肉眼看着跑
+    python3 tests/smoke.py --url https://example.github.io/phonetic_symbol_web/   # 测线上站点
 依赖: pip install playwright && python3 -m playwright install chromium
 
 无头浏览器通常不执行自动播放策略，所以这里注入一层假的：页面被点击或按键之前，play() 一律拒绝，
@@ -82,9 +83,10 @@ def main():
     ap.add_argument("--browser", default="chromium", choices=("chromium", "webkit"))
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--keep-open", action="store_true", help="跑完不关浏览器，方便手动检查")
+    ap.add_argument("--url", help="不起新的服务，直接测试这个地址，比如线上站点")
     args = ap.parse_args()
 
-    srv, url = serve()
+    srv, url = (None, args.url) if args.url else serve()
     c = Checks()
     with sync_playwright() as p:
         browser = getattr(p, args.browser).launch(headless=not args.headed)
@@ -95,6 +97,8 @@ def main():
         page.on("console", lambda m: console.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") else None)
         page.on("pageerror", lambda e: console.append(f"pageerror: {e}"))
         page.on("request", lambda r: external.append(r.url) if not r.url.startswith(url) else None)
+        if args.url:
+            external.clear()
 
         page.goto(url)
         page.wait_for_selector(".btn-phonetic")
@@ -107,7 +111,9 @@ def main():
         cards = page.locator(".btn-phonetic").count()
         c.that(cards == 48, "48 个音标全部渲染", f"{cards} 个")
         c.that(page.locator("#chart section").count() == 5, "分为 5 个类别")
-        c.that(not external, "没有任何外部请求", ", ".join(u.split('/')[2] for u in external[:3]))
+        origin = url if url.endswith("/") else url + "/"
+        c.that(all(u.startswith(origin) for u in external), "没有任何外部请求",
+               ", ".join(u.split('/')[2] for u in external if not u.startswith(origin))[:80])
         c.that(page.evaluate("document.fonts.check('700 16px IPA', '/θæʃɪː/')"), "音标字体子集已加载")
         sym = page.locator(".btn-phonetic[data-id='1']").inner_text()
         c.that(sym == "/iː/", "长音用标准音标字符 ː", sym)
@@ -174,6 +180,7 @@ def main():
         mctx.add_init_script(FAKE_POLICY)
         m = mctx.new_page()
         m.on("console", lambda msg: console.append(f"mobile {msg.type}: {msg.text}") if msg.type in ("error", "warning") else None)
+        m.on("request", lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
         m.on("pageerror", lambda e: console.append(f"mobile pageerror: {e}"))
         m.goto(url)
         m.wait_for_selector(".btn-phonetic")
@@ -190,8 +197,9 @@ def main():
         if args.keep_open:
             input("按回车关闭浏览器…")
         browser.close()
-    srv.shutdown()
-    print(f"\n{'PASS' if not c.failed else 'FAILED'}: {c.failed} 项未通过")
+    if srv:
+        srv.shutdown()
+    print(f"\n{'PASS' if not c.failed else 'FAILED'}: {c.failed} 项未通过 · {url}")
     sys.exit(1 if c.failed else 0)
 
 
