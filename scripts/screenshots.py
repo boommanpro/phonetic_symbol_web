@@ -11,6 +11,7 @@
 输出:
     docs/screenshot.png          桌面 · 浅色 · 选中 /æ/，右侧是详情面板
     docs/screenshot-dark.png     桌面 · 深色
+    docs/screenshot-quiz.png     桌面 · 测验模式，答错一题后的讲解
     docs/screenshot-mobile.png   手机 · 底部详情面板
 """
 
@@ -78,6 +79,23 @@ def main():
         pg.locator("#themeToggle").click()
         pg.wait_for_timeout(300)
         shot(pg, "screenshot-dark.png")
+        ctx.close()
+
+        # 桌面：测验模式，故意答错一题，显示讲解
+        ctx, q = open_page(b, url, viewport={"width": 1440, "height": 1000}, device_scale_factor=2)
+        q.locator(".seg [data-mode='quiz']").click()
+        q.wait_for_selector(".opts")
+        for _ in range(80):                          # 等第一题是「听音选音标」
+            if q.get_attribute(".opts", "data-qtype") == "symbol":
+                break
+            q.locator(".scope [data-scope='all']").click()     # 再点一次当前范围 = 重新出一轮
+            q.wait_for_timeout(60)
+        answer = q.get_attribute(".opts", "data-answer")
+        ids = q.evaluate("[...document.querySelectorAll('.opt')].map(b => b.dataset.id)")
+        wrong = next(i for i, v in enumerate(ids) if v != answer)
+        q.locator(f".opt[data-i='{wrong}']").click()
+        q.wait_for_timeout(500)
+        shot(q, "screenshot-quiz.png")
         ctx.close()
 
         # 手机：点按 /æ/，从底部弹出详情
