@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="英语音标学习：48 个英语音标，鼠标悬停即读，例词跟读，点开看口型视频、发音要点和易混对比。纯静态、零依赖，也是一个 Agent Skill。">
+  <meta name="description" content="英语音标学习：48 个英语音标，鼠标悬停即读，例词跟读，点开看口型视频、发音要点和易混对比，还有听音辨音的测验。纯静态、零依赖，可以装到主屏幕离线用，也是一个 Agent Skill。">
   <meta name="theme-color" content="#4361ee">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="英语音标">
   <meta property="og:type" content="website">
   <meta property="og:title" content="英语音标学习 - English Phonetic Symbols">
-  <meta property="og:description" content="48 个英语音标 · 悬停即读 · 例词跟读 · 口型视频、发音要点与易混对比">
+  <meta property="og:description" content="48 个英语音标 · 悬停即读 · 例词跟读 · 口型视频、发音要点与易混对比 · 听音辨音测验">
   <meta property="og:url" content="https://boommanpro.github.io/phonetic_symbol_web/">
   <meta property="og:image" content="https://boommanpro.github.io/phonetic_symbol_web/docs/social-card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -15,6 +19,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="docs/favicon-32x32.png">
   <link rel="icon" type="image/png" sizes="16x16" href="docs/favicon-16x16.png">
   <link rel="apple-touch-icon" href="docs/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <script>
     // 在样式表之前定好主题，避免闪一下：先看本机保存的设置，没有就跟随系统
     (function () {
@@ -46,6 +51,10 @@
       <span class="count" role="status" aria-live="polite"></span>
       <kbd id="searchKbd">Ctrl K</kbd>
     </div>
+    <div class="seg" role="group" aria-label="学习还是测验">
+      <button type="button" data-mode="learn" aria-pressed="true">学习</button>
+      <button type="button" data-mode="quiz" aria-pressed="false">测验</button>
+    </div>
     <div class="actions">
       <button type="button" class="iconbtn m-only" id="searchToggle" aria-label="搜索" aria-expanded="false"></button>
       <button type="button" class="iconbtn" id="themeToggle" aria-label="切换深色模式" aria-pressed="false"></button>
@@ -56,7 +65,7 @@
     </div>
   </header>
 
-  <nav class="chips" aria-label="分类筛选与进度">
+  <nav class="chips" id="filterbar" aria-label="分类筛选与进度">
     <div id="chips" class="chipset"></div>
     <button type="button" class="filterbtn" id="onlyBtn" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
@@ -72,7 +81,7 @@
     </div>
   </nav>
 
-  <main class="layout">
+  <main class="layout" id="layout">
     <div class="chart-wrap">
       <div id="chart" class="chart"></div>
       <div class="empty" id="empty" hidden>没有符合条件的音标，换个关键词或取消筛选试试。</div>
@@ -80,9 +89,17 @@
     <aside class="panel" id="panel" aria-label="音标详情"></aside>
   </main>
 
+  <main class="qwrap" id="quiz" hidden>
+    <div class="qcard" id="qcard"></div>
+    <aside class="side" id="qside" aria-label="测验设置与进度"></aside>
+  </main>
+
   <footer class="site-foot">
     <p>音频与口型视频素材来自 <a href="https://www.bbc.co.uk/learningenglish/" rel="noopener">BBC Learning English</a>，仅供学习交流。· 音标字体 <a href="https://fonts.google.com/noto/specimens/Noto+Sans" rel="noopener">Noto Sans</a>（SIL OFL）</p>
     <p><a href="https://github.com/boommanpro/phonetic_symbol_web">GitHub</a> · 进度只保存在本机浏览器</p>
+    <p class="offline">离线使用：发音 <span data-offstatus="audio">…</span>，口型视频 <span data-offstatus="video">…</span>
+      · <button type="button" class="linkbtn" data-offline="audio">缓存全部发音</button>
+      · <button type="button" class="linkbtn" data-offline="video">缓存口型视频</button></p>
   </footer>
 
   <dialog class="sheet" id="sheet" aria-label="音标详情"></dialog>

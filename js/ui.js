@@ -33,7 +33,7 @@ export function esc(text) {
 let el = null;
 let timer = 0;
 
-export function toast(message, { iconName = 'speaker', hint = '', sticky = false, timeout = 3200 } = {}) {
+export function toast(message, { iconName = 'speaker', hint = '', sticky = false, timeout = 3200, action = null } = {}) {
   if (!el) {
     el = document.createElement('div');
     el.className = 'toast';
@@ -41,7 +41,10 @@ export function toast(message, { iconName = 'speaker', hint = '', sticky = false
     document.body.appendChild(el);
   }
   clearTimeout(timer);
-  el.innerHTML = icon(iconName) + `<span>${esc(message)}</span>` + (hint ? `<small>${esc(hint)}</small>` : '');
+  el.innerHTML = icon(iconName) + `<span>${esc(message)}</span>` + (hint ? `<small>${esc(hint)}</small>` : '')
+    + (action ? `<button type="button" class="toastact">${esc(action.label)}</button>` : '');
+  el.classList.toggle('has-action', !!action);          // 带按钮时提示本身要能点
+  if (action) el.querySelector('.toastact').addEventListener('click', action.run);
   el.classList.add('is-on');
   if (!sticky) timer = setTimeout(hideToast, timeout);
 }

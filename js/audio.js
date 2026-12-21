@@ -175,5 +175,6 @@ export function prefetch(list) {
 export const player = {
   playSequence, sequence, setSlow, isSlow, getRate, prefetch, stop, on,
   get activated() { return activated; },
+  get ext() { return preferred; },                 // 'webm' 或 'mp3'
   videoUrl: id => `video/phonetic-${id}.mp4`,
 };

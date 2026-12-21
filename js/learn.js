@@ -14,7 +14,19 @@ export function mount(ctx, model) {
   const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const wide = window.matchMedia('(min-width: 1024px)');
 
+  let pointer = null;        // 鼠标最后所在的位置
   let selected = 0;          // 被点击选中的音标
+  let hushed = false;        // 从搜索结果或测验跳过来之后，鼠标真正移动过之前，不让悬停抢面板
+
+  for (const type of ['pointermove', 'pointerdown']) {
+    document.addEventListener(type, e => {
+      if (e.pointerType !== 'mouse') return;
+      // 页面滚动之后浏览器会自己补一个坐标没变的「移动」，那不算用户动了鼠标
+      if (type === 'pointermove' && pointer && pointer.x === e.clientX && pointer.y === e.clientY) return;
+      pointer = { x: e.clientX, y: e.clientY };
+      hushed = false;
+    }, { passive: true });
+  }
   let shown = 0;             // 面板里此刻显示的音标
   let filter = null;         // 只看某一个分类
   let onlyNew = false;       // 只看未掌握
@@ -192,7 +204,11 @@ export function mount(ctx, model) {
       c.setAttribute('aria-pressed', String(c === card));
     }
     setTabStop(card);
-    if (scroll) card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (scroll) {
+      card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // 从搜索结果或测验跳过来时，滚动之后鼠标底下正好是另一张卡片：它不该抢走面板，也不该出声盖住这个音标
+      hushed = true;
+    }
     player.stop();
     if (wide.matches) {
       render(panel, id, { video: true });
@@ -213,7 +229,7 @@ export function mount(ctx, model) {
 
   for (const card of cards()) {
     card.addEventListener('pointerenter', e => {
-      if (e.pointerType !== 'mouse' || !canHover) return;
+      if (e.pointerType !== 'mouse' || !canHover || hushed) return;
       card.classList.add('is-hover');
       preview(Number(card.dataset.id));
       player.playSequence(player.sequence(model, Number(card.dataset.id)), { loop: true });
@@ -276,7 +292,18 @@ export function mount(ctx, model) {
   syncChips();
   applyFilter();
 
-  return { select, focusSearch, get selected() { return selected; } };
+  // 去测验模式：停掉声音和视频；回来时把面板恢复成原样
+  function suspend() {
+    player.stop();
+    stopMedia(panel);
+    if (sheet.open) sheet.close();
+  }
+  function resume() {
+    if (selected) showSelected();
+    else showWelcome();
+  }
+
+  return { select, focusSearch, suspend, resume, get selected() { return selected; } };
 }
 
 function cardHtml(model, id, cat) {
