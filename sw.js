@@ -93,8 +93,11 @@ async function mediaFirst(req) {
   const hit = await cache.match(req.url);
   if (hit) return slice(req, hit);
   const res = await fetch(req);
-  // 等写完再回复：页面是按「请求成功」来数的，没写完就回复，页脚的计数会少一个
-  if (res.status === 200) await cache.put(req.url, res.clone()).catch(() => {});     // 分段响应（206）不能存
+  if (res.status !== 200) return res;                      // 分段响应（206）不能存
+  const stored = cache.put(req.url, res.clone()).catch(() => {});
+  // 播放器的请求拿到响应头就开始播，缓存在后台写。页脚「缓存全部」的请求带 cache: 'reload'，
+  // 页面按缓存里的文件计数，所以要等写完再回复
+  if (req.cache === 'reload') await stored;
   return res;
 }
 

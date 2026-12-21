@@ -22,6 +22,14 @@ export function initOffline(model) {
     ? model.symbols.map(s => player.videoUrl(s.id))
     : [...model.symbols.map(s => `audio/phonetic-${s.id}.${player.ext}`), ...model.used.map(w => `audio/word-${w}.${player.ext}`)]);
   const isCached = url => caches.match(url).then(hit => !!hit);
+  // 以缓存里的为准：写进去了才算数。sw.js 对这些请求是写完才回复；万一没有，稍等再看，最多等 2 秒
+  async function lands(url) {
+    for (let i = 0; i < 5; i++) {
+      if (await isCached(url)) return true;
+      await new Promise(resolve => setTimeout(resolve, 400));
+    }
+    return false;
+  }
 
   async function refreshStatus() {
     for (const kind of Object.keys(KINDS)) {
@@ -55,7 +63,7 @@ export function initOffline(model) {
           const results = await Promise.all(list.slice(i, i + 4).map(async url => {
             if (await isCached(url)) return true;
             const res = await fetch(url, { cache: 'reload' });
-            return res.ok;
+            return res.ok && lands(url);
           }));
           done += results.filter(Boolean).length;
           button.textContent = `正在缓存 ${done} / ${list.length}`;

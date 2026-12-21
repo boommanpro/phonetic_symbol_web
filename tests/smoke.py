@@ -152,7 +152,10 @@ def sounds_in(word):
 
 
 def watch(page, console, prefix=""):
-    page.on("console", lambda m: console.append(f"{prefix}{m.type}: {m.text}") if m.type in ("error", "warning") else None)
+    def note(m):                                         # 带上出错资源的地址，不然「Failed to load resource」不知道说的是哪个文件
+        where = f" @ {m.location['url']}" if m.location.get("url") else ""
+        console.append(f"{prefix}{m.type}: {m.text}{where}")
+    page.on("console", lambda m: note(m) if m.type in ("error", "warning") else None)
     page.on("pageerror", lambda e: console.append(f"{prefix}pageerror: {e}"))
 
 
@@ -599,6 +602,22 @@ def desktop(c, browser, url, origin, console, external):
     ctx.close()
 
 
+def missing_files(page, kind):
+    """页脚的计数没到头时，看看缓存里到底缺哪些文件（kind 是 'audio' 或 'video'）。"""
+    try:
+        if kind == "video":
+            names = [f"video/phonetic-{s['id']}.mp4" for s in DATA["symbols"]]
+            wanted = names
+        else:
+            names = [f"audio/phonetic-{s['id']}" for s in DATA["symbols"]] + [f"audio/word-{w}" for w in datalib.unique_words(DATA)]
+            wanted = [f"{n}.{ext}" for n in names for ext in ("webm", "mp3")]      # 浏览器用哪一种格式，缓存的就是哪一种
+        got = page.evaluate("async urls => (await Promise.all(urls.map(async u => (await caches.match(u)) ? u : null))).filter(Boolean)", wanted)
+        have = {g.rsplit('.', 1)[0] for g in got}
+        return [n for n in names if n not in have]
+    except Exception as err:                            # 页面已经不行了，就把原因留下
+        return [f"查不出来（{err}）"]
+
+
 def offline(c, browser, server, url, origin, console, external):
     """离线可用：Service Worker 预先缓存页面外壳，页脚可以把发音和口型视频全部备好，之后服务器不通也能用。"""
     name = browser.browser_type.name
@@ -634,8 +653,12 @@ def offline(c, browser, server, url, origin, console, external):
             page.wait_for_function('([button, el, total]) => !document.querySelector(button).disabled'
                                    ' && document.querySelector(el).textContent.endsWith(`${total} / ${total}`)', arg=[button, el, total], timeout=limit)
         except Exception:
-            c.fail(f"「缓存全部{kind}」把它们都备好",
-                   f"{limit // 1000} 秒内只到「{page.locator(el).inner_text()}」，提示是「{page.locator('.toast').inner_text()}」")
+            detail = f"缓存里缺：{missing_files(page, 'video' if kind == '口型视频' else 'audio')}"
+            try:
+                detail = f"{limit // 1000} 秒内只到「{page.locator(el).inner_text()}」，提示是「{page.locator('.toast').inner_text()}」，{detail}"
+            except Exception:
+                pass                                   # 页面已经不行了，只报缺了哪些
+            c.fail(f"「缓存全部{kind}」把它们都备好", detail)
             continue
         c.that(page.locator(el).inner_text() == f"已缓存 {total} / {total}", f"「缓存全部{kind}」把它们都备好", page.locator(el).inner_text())
 
@@ -683,6 +706,11 @@ def offline(c, browser, server, url, origin, console, external):
         page.wait_for_load_state()
         page.wait_for_selector(".card", state="attached")        # 地址还带着 #quiz，卡片是藏着的，在就行
         c.that(page.locator(".card").count() == 48, "点「刷新」后换成新版本")
+        # 等后台的预取和重新注册都做完再关：页面加载到一半就关，被掐断的请求会在控制台留下报错
+        try:
+            page.wait_for_load_state("networkidle", timeout=15000)
+        except Exception:
+            pass
     ctx.close()
 
 
