@@ -68,6 +68,7 @@ export function initOffline(model) {
         button.disabled = false;
         button.textContent = label;
         await refreshStatus();
+        setTimeout(refreshStatus, 1500);           // 稍后再数一遍，以防最后几条还没落盘
       }
     })();
     return running.finally(() => { running = null; });

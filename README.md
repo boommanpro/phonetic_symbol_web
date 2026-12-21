@@ -141,6 +141,7 @@ skill 自带本地启动脚本、数据校验脚本、48 个音标的发音要�
 
 | 版本 | 内容 |
 | --- | --- |
+| [v1.4.1](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.1) | 修复：网络慢时点「缓存全部」之后，页脚的计数可能比实际少一个 |
 | [v1.4.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.0) | 测验模式（三种题型、答错讲解、错题复习、范围和题量可调），离线可用（断网打开、缓存全部发音和口型视频、装到主屏幕） |
 | [v1.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.3.0) | 新界面：卡片式音标表，右侧详情面板（口型视频、慢速、交替播放），手机底部面板，搜索，分类筛选，掌握进度，深色模式，键盘导航 |
 | [v1.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.2.0) | 去掉全部 CDN 依赖，媒体从 17.6 MB 降到 4.2 MB，统一音量，内置音标字体，站内详情替代外站，开场改成轻提示 |

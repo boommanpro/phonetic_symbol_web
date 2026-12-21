@@ -628,9 +628,15 @@ def offline(c, browser, server, url, origin, console, external):
            "有可以装到主屏幕的 manifest")
     for kind, el, button, total in (("发音", "[data-offstatus='audio']", "[data-offline='audio']", 48 + len(datalib.unique_words(DATA))),
                                     ("口型视频", "[data-offstatus='video']", "[data-offline='video']", 48)):
+        limit = 90000 if server else 300000          # 测线上站点走的是真实网络，慢得多
         page.locator(button).click()
-        page.wait_for_function('([button, el, total]) => !document.querySelector(button).disabled'
-                               ' && document.querySelector(el).textContent.endsWith(`${total} / ${total}`)', arg=[button, el, total], timeout=90000)
+        try:
+            page.wait_for_function('([button, el, total]) => !document.querySelector(button).disabled'
+                                   ' && document.querySelector(el).textContent.endsWith(`${total} / ${total}`)', arg=[button, el, total], timeout=limit)
+        except Exception:
+            c.fail(f"「缓存全部{kind}」把它们都备好",
+                   f"{limit // 1000} 秒内只到「{page.locator(el).inner_text()}」，提示是「{page.locator('.toast').inner_text()}」")
+            continue
         c.that(page.locator(el).inner_text() == f"已缓存 {total} / {total}", f"「缓存全部{kind}」把它们都备好", page.locator(el).inner_text())
 
     # 断网：测本地站点时把服务真的停掉；测线上站点时只能模拟，而 Playwright 的 WebKit 模拟不了

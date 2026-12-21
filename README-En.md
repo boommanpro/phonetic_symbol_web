@@ -143,6 +143,7 @@ The skill bundles a local server script, a data validator, articulation notes fo
 
 | Version | What changed |
 | --- | --- |
+| [v1.4.1](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.1) | Fix: on a slow network the footer count could show one less than "cache all" had stored |
 | [v1.4.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.0) | Quiz mode (three question types, instant explanations, review of wrong answers, adjustable scope and length); works offline (opens with the network down, cache all audio and videos, install to the home screen) |
 | [v1.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.3.0) | New interface: card chart, side details panel (mouth video, slow and alternating playback), bottom sheet on phones, search, group filter, mastered marks, dark mode, keyboard navigation |
 | [v1.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.2.0) | No CDN dependencies, media down from 17.6 MB to 4.2 MB, aligned loudness, bundled IPA font, details on the page instead of an external site, non-blocking sound notice |

@@ -6,7 +6,7 @@
 //
 // 这个文件不能用 ES 模块（注册时没有写 type: 'module'），也不依赖任何其它文件。
 
-const VERSION = 'v1.4.0';
+const VERSION = 'v1.4.1';
 const SHELL = `shell-${VERSION}`;
 const MEDIA = `media-${VERSION}`;
 
@@ -93,7 +93,8 @@ async function mediaFirst(req) {
   const hit = await cache.match(req.url);
   if (hit) return slice(req, hit);
   const res = await fetch(req);
-  if (res.status === 200) cache.put(req.url, res.clone()).catch(() => {});     // 分段响应（206）不能存
+  // 等写完再回复：页面是按「请求成功」来数的，没写完就回复，页脚的计数会少一个
+  if (res.status === 200) await cache.put(req.url, res.clone()).catch(() => {});     // 分段响应（206）不能存
   return res;
 }
 
