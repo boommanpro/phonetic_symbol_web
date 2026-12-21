@@ -7,7 +7,8 @@
   2. 每个例词都有音标标注，标注能拆成 48 个音标里的字符，并且包含它所属的音标
   3. 易混对指向真实存在的音标
   4. 音频（MP3 和 WebM 各一份）和口型视频都在
-  5. README 和 references/ 里的生成表格与数据一致
+  5. sw.js 里要预先缓存的文件清单和仓库里的文件一致，manifest 引用的图标都在
+  6. README 和 references/ 里的生成表格与数据一致
 
 最后一行输出 OK 且退出码为 0 才算通过。
 
@@ -15,6 +16,7 @@
     python3 scripts/validate_data.py
 """
 
+import json
 import os
 import re
 import sys
@@ -26,6 +28,39 @@ import sync_docs  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORD_RE = re.compile(r"[A-Za-z]+")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")      # 说明文字必须含中文，防止把例词列表错填进要点
+
+
+def check_offline():
+    """sw.js 的 SHELL_FILES、manifest 的图标都要和仓库里的文件对得上。"""
+    out = []
+    sw = os.path.join(ROOT, "sw.js")
+    if not os.path.exists(sw):
+        return ["缺少 sw.js"]
+    with open(sw, encoding="utf-8") as f:
+        text = f.read()
+    start = text.index("const SHELL_FILES = [")
+    listed = re.findall(r"'([^']+)'", text[start:text.index("];", start)])
+    for name in listed:
+        target = ROOT if name == "./" else os.path.join(ROOT, name)
+        if not os.path.exists(target):
+            out.append(f"sw.js 要缓存的 {name} 不存在")
+            continue
+        if name == "./" and not os.path.exists(os.path.join(ROOT, "index.html")):
+            out.append("缺少 index.html")
+    must = ["index.html", "manifest.webmanifest", "data/symbols.json"]
+    for folder, ext in (("js", ".js"), ("css", ".css"), ("fonts", ".woff2")):
+        must += [f"{folder}/{n}" for n in sorted(os.listdir(os.path.join(ROOT, folder))) if n.endswith(ext)]
+    for name in must:
+        if name != "index.html" and name not in listed:
+            out.append(f"sw.js 的 SHELL_FILES 漏了 {name}，断网时会缺这个文件")
+    with open(os.path.join(ROOT, "manifest.webmanifest"), encoding="utf-8") as f:
+        manifest = json.load(f)
+    for icon in manifest.get("icons", []):
+        if not os.path.exists(os.path.join(ROOT, icon["src"])):
+            out.append(f"manifest 引用的 {icon['src']} 不存在")
+    if manifest.get("start_url") != "./" or manifest.get("scope") != "./":
+        out.append('manifest 的 start_url 和 scope 必须是 "./"，站点可能部署在子目录下')
+    return out
 
 
 def main():
@@ -113,6 +148,9 @@ def main():
     for name in sorted(os.listdir(audio_dir)) if os.path.isdir(audio_dir) else []:
         if name not in referenced:
             warnings.append(f"audio/{name} 没有被引用")
+
+    # 离线缓存：sw.js 里的清单必须覆盖页面外壳的全部文件，否则断网时会缺文件
+    errors += check_offline()
 
     # 文档
     errors += sync_docs.outdated(ROOT, data)

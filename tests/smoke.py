@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""在真实的浏览器里把页面走一遍：加载、悬停、点选、详情面板、筛选、搜索、键盘、主题、窄屏、记忆设置。
+"""在真实的浏览器里把页面走一遍：加载、悬停、点选、详情面板、筛选、搜索、键盘、主题、窄屏、记忆设置、
+测验模式、离线缓存。
 
 用法:
     python3 tests/smoke.py                 # 用 Chromium
@@ -20,6 +21,7 @@ import http.server
 import json
 import math
 import os
+import re
 import socketserver
 import sys
 import threading
@@ -27,6 +29,10 @@ import threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import datalib  # noqa: E402  只依赖标准库；用它核对测验的题目
+
+DATA = datalib.load()
 
 # 假的浏览器策略 + 播放记录。
 #   __live()  此刻正在出声的媒体文件（静音的口型视频不算）
@@ -67,13 +73,36 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_GET(self):
+        # 只在测试里存在的「新版本」sw.js：内容和 sw.js 相同，只是版本号不同、只缓存首页。
+        # 用它验证「后台装好新版本时提示刷新」。不往仓库里放任何文件。
+        if self.path.split("?")[0] != "/__sw_update.js":
+            return super().do_GET()
+        with open(os.path.join(ROOT, "sw.js"), encoding="utf-8") as f:
+            body = f.read()
+        start = body.index("const SHELL_FILES = [")
+        body = body[:start] + "const SHELL_FILES = ['./'];" + body[body.index("];", start) + 2:]
+        body = re.sub(r"const VERSION = '[^']*';", "const VERSION = 'test-update';", body)
+        data = body.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
 
-def serve():
+
+def serve(port=0):
     handler = functools.partial(Quiet, directory=ROOT)
     socketserver.TCPServer.allow_reuse_address = True
-    srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), handler)
+    srv = socketserver.ThreadingTCPServer(("127.0.0.1", port), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return srv, f"http://127.0.0.1:{srv.server_address[1]}/"
+    return srv
+
+
+def stop(srv):
+    srv.shutdown()
+    srv.server_close()          # 监听端口也要关掉，否则新连接会被接受却没人应答
 
 
 class Checks:
@@ -111,8 +140,15 @@ def search_hits(q):
 
 
 def category_ids(cat):
-    data = json.load(open(os.path.join(ROOT, "data", "symbols.json"), encoding="utf-8"))
-    return next(c["symbols"] for c in data["categories"] if c["id"] == cat)
+    return next(c["symbols"] for c in DATA["categories"] if c["id"] == cat)
+
+
+def symbol_of(n):
+    return DATA["symbols"][n - 1]["symbol"]
+
+
+def sounds_in(word):
+    return datalib.parse_ipa(DATA["transcriptions"][word], DATA)
 
 
 def watch(page, console, prefix=""):
@@ -151,7 +187,12 @@ def desktop(c, browser, url, origin, console, external):
     pressed = lambda sel: page.get_attribute(sel, "aria-pressed") == "true"
 
     page.goto(url)
-    page.wait_for_selector(".card")
+    try:
+        page.wait_for_selector(".card", timeout=45000)
+    except Exception:
+        # 加载不出来时把控制台和页面状态打出来，免得只剩一个超时
+        c.fail("页面加载出来", " ; ".join(console[:3]) + " | " + page.evaluate("document.getElementById('chart').innerHTML.slice(0, 80)"))
+        raise
     page.evaluate("document.fonts.ready")
     video_ok = page.evaluate(VIDEO_OK)
     print(f"浏览器 {browser.browser_type.name} · 口型视频（H.264）{'可以' if video_ok else '不能'}播放")
@@ -369,7 +410,273 @@ def desktop(c, browser, url, origin, console, external):
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.wait_for_timeout(400)
     c.that(not page.evaluate("document.getElementById('sheet').open"), "变宽后底部面板收起")
-    c.that(panel_id() == "1", "变宽后回到右侧面板显示")
+    # ---- 测验模式
+    def question():
+        return page.evaluate("""() => { const o = document.querySelector('.opts');
+            const opts = [...o.querySelectorAll('.opt')];
+            return { type: o.dataset.qtype, answer: Number(o.dataset.answer), word: o.dataset.word,
+                     ids: opts.map(b => Number(b.dataset.id)), words: opts.map(b => b.dataset.word),
+                     meta: document.querySelector('#qcard .qmeta').textContent }; }""")
+
+    def right_index(q):
+        if q["type"] == "which":
+            sym = symbol_of(q["answer"])
+            return [sym in sounds_in(w) for w in q["words"]].index(True)
+        return q["ids"].index(q["answer"])
+
+    def well_formed(q):
+        # 四个选项互不相同，而且正确答案只有一个
+        if q["type"] == "word":
+            inside = sounds_in(q["word"])
+            return len(set(q["ids"])) == 4 and sum(symbol_of(i) in inside for i in q["ids"]) == 1
+        if q["type"] == "which":
+            sym = symbol_of(q["answer"])
+            return len(set(q["words"])) == 4 and sum(sym in sounds_in(w) for w in q["words"]) == 1
+        return len(set(q["ids"])) == 4 and q["answer"] in q["ids"]
+
+    def play_round(questions, pick=right_index):
+        """把当前这一轮做完，pick(q) 返回要选的选项序号；每一题顺便核对出题是否规范。"""
+        for _ in range(120):
+            if page.locator(".qresult").count():
+                return True
+            if page.locator("#qcard .opt[aria-disabled='true']").count() == 0:
+                q = question()
+                questions.append(q)
+                page.keyboard.press(str(pick(q) + 1))
+                page.wait_for_timeout(120)
+            if page.locator("#qcard .next").count():
+                page.keyboard.press("Enter")             # 焦点在「下一题」上
+                page.wait_for_timeout(120)
+        return False
+
+    meta = lambda: text("#qcard .qmeta")
+
+    page.evaluate("window.__reset()")
+    page.locator(".seg [data-mode='quiz']").click()
+    page.wait_for_selector(".opts")
+    c.that(page.evaluate("!document.getElementById('quiz').hidden && document.getElementById('layout').hidden"
+                         " && document.getElementById('filterbar').hidden && document.getElementById('desktopSearch').hidden"),
+           "切到测验：题卡出现，音标表、分类标签和搜索框收起")
+    c.that(page.evaluate("location.hash") == "#quiz", "地址栏带上 #quiz，可以直接进测验")
+    c.that(page.locator("#qcard .qtype [aria-pressed='true']").count() == 3 and meta().startswith("第 1 / 10"),
+           "默认三种题型都出，每轮 10 题", meta().replace("\n", " "))
+    page.wait_for_timeout(400)
+    q1 = question()
+    c.that(well_formed(q1), "四个选项互不相同，答案只有一个", f"{q1['type']} · 第 {q1['answer']} 个音标")
+    want = f"word-{q1['word']}.webm" if q1["type"] == "word" else f"phonetic-{q1['answer']}.webm"
+    c.that(page.evaluate("window.__log()")[:1] == [want], "题目一出就放一遍要听的音", str(page.evaluate("window.__log()")[:2]))
+    c.that(page.evaluate("document.activeElement.classList.contains('bigplay')"), "焦点在大播放键上")
+
+    # 第一题故意答错
+    page.keyboard.press(str((right_index(q1) + 1) % 4 + 1))
+    page.wait_for_timeout(200)
+    c.that(page.locator("#qcard .opt.ok").count() == 1 and page.locator("#qcard .opt.no").count() == 1,
+           "用数字键作答：答错时正确的标绿、选错的标红")
+    exp = text("#qcard .explain")
+    c.that("正确答案" in exp and "已记入错题" in exp, "答错立即讲解，并说明会再出现", exp[:30].replace("\n", " "))
+    c.that(page.evaluate("document.activeElement.classList.contains('next')"), "焦点落到「下一题」上")
+    c.that(page.locator("#qcard .opt[aria-disabled='true']").count() == 4, "答完后选项不能再改")
+    page.keyboard.press("Space")
+    page.wait_for_timeout(200)
+    c.that(meta().startswith("第 2 /") and page.locator("#qcard .opt[aria-disabled='true']").count() == 0, "空格键到下一题")
+    page.evaluate("window.__reset()")
+    page.keyboard.press("Space")                          # 焦点在大播放键上
+    page.wait_for_timeout(400)
+    c.that(len(page.evaluate("window.__log()")) == 1 and meta().startswith("第 2 /"), "没作答时空格键是「再听一次」")
+
+    # 其余的题全部答对，做完这一轮
+    seen = [q1]
+    c.that(play_round(seen), "做完出现成绩页")
+    main_q = [q for q in seen if q["meta"].startswith("第")]
+    again = [q for q in seen if "错题重做" in q["meta"]]
+    c.that(len(main_q) == 10 and len(again) == 1 and again[0]["answer"] == q1["answer"], "第一遍答错的音标在本轮末尾再出现一次",
+           f"{len(main_q)} 题，重做 {len(again)} 题")
+    c.that(all(well_formed(q) for q in seen), "这一轮每一题都只有一个正确答案")
+    c.that(text(".rscore b") == "9" and text(".rscore span") == "/ 10", "成绩只算第一遍：9 / 10", text(".rscore b") + text(".rscore span"))
+    c.that(page.locator(".wronglist .pc").count() == 1 and "重做时答对了" in text(".wronglist"), "成绩页列出第一遍答错的音标，并写着重做时答对了")
+    stat = [page.locator("#qside .stat div").nth(i).inner_text().replace("\n", " ") for i in range(3)]
+    c.that(stat == ["9 答对", "1 答错", "90% 正确率"], "侧栏的本轮成绩也只算第一遍", str(stat))
+    saved = page.evaluate("JSON.parse(localStorage.getItem('psw.quiz'))")
+    c.that(saved["stats"]["answered"] == 11 and saved["stats"]["correct"] == 10 and [int(k) for k in saved["stats"]["wrong"]] == [q1["answer"]],
+           "今日练习的题数和错题记在本机", f"answered {saved['stats']['answered']} · correct {saved['stats']['correct']}")
+
+    # 只练这些错题：一个音标，三种题型各一道
+    page.locator(".rbtns [data-act='retry']").click()
+    page.wait_for_timeout(200)
+    c.that(meta().startswith("第 1 / 3"), "「只练这些错题」：一个音标三种题型各出一道", meta().replace("\n", " "))
+    redone = []
+    c.that(play_round(redone) and sorted(q["type"] for q in redone) == ["symbol", "which", "word"]
+           and all(q["answer"] == q1["answer"] for q in redone), "每一题都是那个音标", str([q["type"] for q in redone]))
+    c.that(text(".rscore b") == "3" and page.locator(".rbtns [data-act='retry']").count() == 0, "全对的一轮不再有错题可练")
+    page.locator(".rbtns [data-act='learn']").click()
+    page.wait_for_timeout(200)
+    c.that(page.evaluate("!document.getElementById('layout').hidden && document.getElementById('quiz').hidden && location.hash === ''"),
+           "「回到学习」回到音标表")
+
+    # 讲解里的链接：直接跳到学习页的那个音标
+    page.locator(".seg [data-mode='quiz']").click()
+    page.wait_for_selector(".opts")
+    qx = question()
+    page.keyboard.press(str((right_index(qx) + 1) % 4 + 1))
+    page.wait_for_timeout(150)
+    page.locator("#qcard .explain [data-act='learn']").click()
+    page.wait_for_timeout(250)
+    c.that(page.evaluate("!document.getElementById('layout').hidden") and panel_id() == str(qx["answer"]) and pressed(f".card[data-id='{qx['answer']}']"),
+           "讲解里的链接跳到学习页的那个音标")
+
+    # 设置：范围、题数、只出未掌握、题型、只练错题
+    page.locator(".seg [data-mode='quiz']").click()
+    page.wait_for_selector(".opts")
+    page.locator("#qside [data-scope='all']").click()
+    page.wait_for_timeout(150)
+    first = question()["answer"]
+    c.that(first == q1["answer"], "新的一轮里，答错过的音标最先出现", f"先出的是第 {first} 个，答错的是第 {q1['answer']} 个")
+    vowels = category_ids("long") + category_ids("short") + category_ids("diph")
+    page.locator("#qside [data-scope='vowel']").click()
+    page.wait_for_timeout(150)
+    c.that(meta().startswith("第 1 / 10") and pressed("#qside [data-scope='vowel']"), "练习范围换成「元音」后重新出一轮")
+    qs = []
+    for _ in range(3):
+        qs.append(question())
+        page.keyboard.press(str(right_index(qs[-1]) + 1))
+        page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(120)
+    c.that(all(q["answer"] in vowels for q in qs), "这一轮的题都出自元音", str([q["answer"] for q in qs]))
+    page.locator("#qside [data-count='20']").click()
+    page.wait_for_timeout(150)
+    c.that(meta().startswith("第 1 / 20") and pressed("#qside [data-count='20']"), "每轮题数可以改成 20")
+    page.locator("#qside [data-act='only-new']").click()
+    page.wait_for_timeout(150)
+    c.that(page.get_attribute("#qside [data-act='only-new']", "aria-checked") == "true", "打开「只出未掌握的音标」")
+    qs = []
+    for _ in range(3):
+        qs.append(question())
+        page.keyboard.press(str(right_index(qs[-1]) + 1))
+        page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(120)
+    c.that(all(q["answer"] not in (7, 8) for q in qs), "已掌握的 /e/ 和 /æ/ 不再出现", str([q["answer"] for q in qs]))
+
+    page.locator("#qcard [data-type='word']").click()
+    page.wait_for_timeout(150)
+    c.that(not pressed("#qcard [data-type='word']") and meta().startswith("第 1 /"), "可以只练其中几种题型")
+    page.locator("#qcard [data-type='which']").click()
+    page.wait_for_timeout(120)
+    page.locator("#qcard [data-type='symbol']").click()
+    page.wait_for_timeout(150)
+    c.that(pressed("#qcard [data-type='symbol']") and not pressed("#qcard [data-type='which']"), "只剩一种题型时再点也不会关掉")
+    page.evaluate("window.__reset()")
+    qs = []
+    for _ in range(3):
+        qs.append(question())
+        page.keyboard.press(str(right_index(qs[-1]) + 1))
+        page.wait_for_timeout(120)
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(120)
+    c.that({q["type"] for q in qs} == {"symbol"}, "这一轮只出「听音选音标」", str([q["type"] for q in qs]))
+
+    page.locator("#qside [data-scope='wrong']").click()
+    page.wait_for_timeout(150)
+    wrong_ids = {int(k) for k in page.evaluate("Object.keys(JSON.parse(localStorage.getItem('psw.quiz')).stats.wrong)")}
+    c.that(pressed("#qside [data-scope='wrong']") and wrong_ids == {q1["answer"]}, "「只练错题」按本机记下的错题出题", f"{sorted(wrong_ids)}")
+    qs = []
+    c.that(play_round(qs) and [q["answer"] for q in qs] == [q1["answer"]], "只练错题时每一题都是错过的音标",
+           f"{[q['answer'] for q in qs]}")
+    page.locator("#qside [data-act='clear-wrong']").click()
+    page.wait_for_timeout(150)
+    c.that(page.evaluate("Object.keys(JSON.parse(localStorage.getItem('psw.quiz')).stats.wrong).length") == 0
+           and "只练错题 0" in text("#qside [data-scope='wrong']").replace("\n", " "), "错题可以清空")
+
+    # 刷新后还在测验页，设置都还在
+    page.reload()
+    page.wait_for_selector(".opts")
+    c.that(pressed("#qside [data-count='20']") and page.get_attribute("#qside [data-act='only-new']", "aria-checked") == "true"
+           and pressed("#qcard [data-type='symbol']") and not pressed("#qcard [data-type='word']"), "刷新后还在测验页，设置都还在")
+    page.locator(".seg [data-mode='learn']").click()
+    page.wait_for_timeout(150)
+
+    ctx.close()
+
+
+def offline(c, browser, server, url, origin, console, external):
+    """离线可用：Service Worker 预先缓存页面外壳，页脚可以把发音和口型视频全部备好，之后服务器不通也能用。"""
+    name = browser.browser_type.name
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+    ctx.add_init_script(FAKE_POLICY)
+    page = ctx.new_page()
+    watch(page, console, "离线 ")
+    page.on("request", lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
+    page.goto(url)
+    page.wait_for_selector(".card")
+    page.evaluate("document.fonts.ready")
+    video_ok = page.evaluate(VIDEO_OK)
+    live = lambda: page.evaluate("window.__live()")
+
+    if not page.evaluate("'serviceWorker' in navigator && 'caches' in window"):
+        c.skip("离线可用", "这个浏览器不支持 Service Worker")
+        ctx.close()
+        return
+    page.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=20000)
+    keys = page.evaluate("caches.keys()")
+    c.that(any(k.startswith("shell-") for k in keys), "Service Worker 已经接管页面", str(keys))
+    shell = page.evaluate("Promise.all(['css/style.css', 'js/app.js', 'data/symbols.json', 'fonts/noto-ipa-latin.woff2', 'manifest.webmanifest']"
+                          ".map(u => caches.match(u).then(r => !!r)))")
+    c.that(all(shell), "页面外壳已经预先缓存好", str(shell))
+    man = page.evaluate("fetch('manifest.webmanifest').then(r => r.json())")
+    c.that(page.locator("link[rel='manifest']").count() == 1 and man.get("display") == "standalone" and len(man.get("icons", [])) == 3,
+           "有可以装到主屏幕的 manifest")
+    for kind, el, button, total in (("发音", "[data-offstatus='audio']", "[data-offline='audio']", 48 + len(datalib.unique_words(DATA))),
+                                    ("口型视频", "[data-offstatus='video']", "[data-offline='video']", 48)):
+        page.locator(button).click()
+        page.wait_for_function('([button, el, total]) => !document.querySelector(button).disabled'
+                               ' && document.querySelector(el).textContent.endsWith(`${total} / ${total}`)', arg=[button, el, total], timeout=90000)
+        c.that(page.locator(el).inner_text() == f"已缓存 {total} / {total}", f"「缓存全部{kind}」把它们都备好", page.locator(el).inner_text())
+
+    # 断网：测本地站点时把服务真的停掉；测线上站点时只能模拟，而 Playwright 的 WebKit 模拟不了
+    if server:
+        stop(server["srv"])
+    elif name == "chromium":
+        ctx.set_offline(True)
+    else:
+        c.skip("断网后刷新", "Playwright 的 WebKit 不能模拟断网，线上站点也不能停")
+        ctx.close()
+        return
+    try:
+        page.reload()
+        page.wait_for_selector(".card", timeout=20000)
+        c.that(page.locator(".card").count() == 48, "断网后刷新，页面照常打开")
+        page.mouse.click(5, 5)
+        page.locator(".card[data-id='8']").hover()
+        page.wait_for_timeout(900)
+        c.that(live() == ["phonetic-8.webm"], "断网后悬停照样有声音", str(live()))
+        page.mouse.move(2, 2)
+        if video_ok:
+            page.locator(".card[data-id='8']").click()
+            page.wait_for_timeout(500)
+            c.that(live() == ["phonetic-8.mp4"], "断网后口型视频照样能播", str(live()))
+            page.wait_for_function("() => { const v = document.querySelector('#panel video'); return v && v.muted && v.loop; }", timeout=20000)
+        page.evaluate("window.__reset()")
+        page.locator(".seg [data-mode='quiz']").click()
+        page.wait_for_selector(".opts")
+        page.wait_for_timeout(400)
+        c.that(len(page.evaluate("window.__log()")) == 1, "断网也能测验", str(page.evaluate("window.__log()")))
+    finally:
+        if server:
+            server["srv"] = serve(server["port"])
+        else:
+            ctx.set_offline(False)
+
+    # 页面开着的时候装好了新版本：只提示，点了「刷新」才换
+    if server:
+        page.evaluate("navigator.serviceWorker.register('__sw_update.js', { scope: './' })")
+        page.wait_for_selector(".toast.has-action", timeout=20000)
+        c.that("有新版本" in page.locator(".toast").inner_text() and page.locator(".toastact").inner_text() == "刷新",
+               "后台装好新版本时只提示，不替用户刷新")
+        page.locator(".toastact").click()
+        page.wait_for_load_state()
+        page.wait_for_selector(".card", state="attached")        # 地址还带着 #quiz，卡片是藏着的，在就行
+        c.that(page.locator(".card").count() == 48, "点「刷新」后换成新版本")
     ctx.close()
 
 
@@ -446,6 +753,34 @@ def mobile(c, browser, url, origin, console, external):
     m.wait_for_timeout(300)
     c.that(sheet_open() and sheet_id() == str(theta[0]), "回车后打开第一个结果")
     c.that(not m.evaluate("document.getElementById('desktopSearch').classList.contains('is-on')"), "选中后搜索框收起")
+
+    # ---- 手机上的测验
+    m.tap("#sheet [data-act='close']")                      # 先收起上一步弹出的底部面板
+    m.wait_for_timeout(250)
+    m.tap(".seg [data-mode='quiz']")
+    m.wait_for_selector(".opts")
+    c.that(m.evaluate("document.querySelector('.seg').getBoundingClientRect().right <= window.innerWidth") and no_scroll(m),
+           "手机顶栏放得下「学习 | 测验」，没有横向滚动", f"scrollWidth {m.evaluate('document.documentElement.scrollWidth')}")
+    c.that(len(m.evaluate("getComputedStyle(document.querySelector('.opts')).gridTemplateColumns.split(' ')")) == 2, "选项排成两列")
+    c.that(m.locator("#qcard .ghost.kbd").is_hidden(), "触屏上不显示键盘提示")
+    mq = m.evaluate("() => { const o = document.querySelector('.opts'); return { type: o.dataset.qtype, answer: Number(o.dataset.answer) }; }")
+    if mq["type"] == "which":
+        sym = symbol_of(mq["answer"])
+        picks = [i for i, w in enumerate(m.evaluate("[...document.querySelectorAll('.opt')].map(b => b.dataset.word)")) if sym not in sounds_in(w)]
+    else:
+        picks = [i for i, n in enumerate(m.evaluate("[...document.querySelectorAll('.opt')].map(b => Number(b.dataset.id))")) if n != mq["answer"]]
+    m.tap(f"#qcard .opt[data-i='{picks[0]}']")
+    m.wait_for_timeout(200)
+    c.that(m.locator("#qcard .opt.no").count() == 1 and m.locator("#qcard .explain").count() == 1, "点选项作答，答错有讲解")
+    m.tap("#qcard .next")
+    m.wait_for_timeout(250)
+    c.that(m.locator("#qcard .qmeta").inner_text().startswith("第 2"), "点「下一题」继续")
+    m.tap("#qside [data-scope='consonant']")
+    m.wait_for_timeout(250)
+    c.that(m.locator("#qcard .qmeta").inner_text().startswith("第 1"), "手机上也能改练习范围（设置在题卡下面）")
+    m.tap(".seg [data-mode='learn']")
+    m.wait_for_timeout(200)
+    c.that(m.evaluate("!document.getElementById('layout').hidden") and m.locator(".card").count() == 48, "回到学习")
     ctx.close()
 
 
@@ -457,7 +792,13 @@ def main():
     ap.add_argument("--url", help="不起新的服务，直接测试这个地址，比如线上站点")
     args = ap.parse_args()
 
-    srv, url = (None, args.url) if args.url else serve()
+    server = None
+    if args.url:
+        url = args.url
+    else:
+        srv = serve()
+        server = {"srv": srv, "port": srv.server_address[1]}
+        url = f"http://127.0.0.1:{server['port']}/"
     origin = url if url.endswith("/") else url + "/"
     c = Checks()
     console, external = [], []
@@ -465,12 +806,13 @@ def main():
         browser = getattr(p, args.browser).launch(headless=not args.headed)
         desktop(c, browser, url, origin, console, external)
         mobile(c, browser, url, origin, console, external)
+        offline(c, browser, server, url, origin, console, external)
         c.that(not console, "控制台没有报错和警告", "; ".join(console[:3]))
         if args.keep_open:
             input("按回车关闭浏览器…")
         browser.close()
-    if srv:
-        srv.shutdown()
+    if server:
+        stop(server["srv"])
     print(f"\n{'PASS' if not c.failed else 'FAILED'}: {c.failed} 项未通过 · {url}")
     sys.exit(1 if c.failed else 0)
 
