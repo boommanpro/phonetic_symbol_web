@@ -91,30 +91,6 @@
 - **键盘可用**：全部操作都能用键盘完成
 - **Agent Skill**：Claude Code、Cursor、ZCode 等支持 Agent Skills 的工具都可以安装使用，见[作为 Agent Skill 使用](#作为-agent-skill-使用)
 
-## 体积与性能
-
-v1.2.0 把网站从头到尾瘦身了一遍，v1.3.0 在不破坏这些数字的前提下重做了界面，v1.4.0 加上了测验和离线缓存：
-
-| | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 |
-| --- | --- | --- | --- | --- |
-| 悬停一次要下载 | 573 KB（一段 1080p 视频，只用了它的声音） | 约 6 KB（WebM）或 12 KB（MP3） | 约 6 KB（WebM）或 12 KB（MP3） | 约 6 KB（WebM）或 12 KB（MP3），听过就留在本机 |
-| 点开一个音标要下载 | 跳转到外站 | 跳转到外站 | 约 40 KB（640 像素宽的口型视频） | 约 40 KB（口型视频），看过就留在本机 |
-| 页面本体 | 29 KB，外加 Tailwind 407 KB、Font Awesome 102 KB，都从 CDN 加载 | 56 KB，gzip 后约 18 KB | 60 KB，gzip 后约 23 KB | 首屏 79 KB，gzip 后约 29 KB；测验模块 19 KB 等页面空闲时再加载 |
-| 外部请求 | 3 个 CDN 脚本，其中一个阻塞渲染 | 0 个 | 0 个 | 0 个 |
-| 音频和视频总计 | 17.6 MB | 4.2 MB | 4.2 MB | 4.2 MB |
-| 各条音频的音量 | 平均音量相差 26 dB | 统一到约 −22 dB | 统一到约 −22 dB | 统一到约 −22 dB |
-| 手机布局、深色模式 | 没有 | 没有 | 有 | 有 |
-| 网站断网后还能打开 | 不能 | 不能 | 不能 | 能 |
-
-做法：
-做法：
-
-- **音频和视频分开。** 悬停播放用纯音频，每个文件同时提供 WebM（Opus，更小）和 MP3（兼容最好）两种格式，浏览器自己选能播的那种。
-- **样式手写。** 不再靠 CDN 上的 Tailwind 运行时编译。到 v1.4.0 首屏需要的样式 29 KB、脚本 43 KB，手写，没有框架和构建步骤；口型视频只在点开某个音标时才下载，测验模块等到页面空闲时再加载。
-- **离线缓存分成三类。** 页面外壳（HTML、样式、脚本、字体、数据）打开时就预先缓存；发音和视频第一次听过、看过就留在本机，也可以在页脚一键备齐；浏览器只要视频的某几个字节时（Safari 就是这样），由 Service Worker 从缓存里切出来。
-- **字体只留用到的字符。** Noto Sans（SIL OFL）裁到只含 48 个音标用到的 38 个字形。
-- **音频统一响度。** 构建时把每条音频的平均音量对齐，悬停切换时不会忽大忽小。
-
 ## 48 个音标一览
 
 <!-- symbols:start -->
@@ -128,22 +104,6 @@ v1.2.0 把网站从头到尾瘦身了一遍，v1.3.0 在不破坏这些数字的
 <!-- symbols:end -->
 
 每个音标的发音要点、常见错误和易混对比，见 [references/symbol-guide.md](references/symbol-guide.md)，页面上点开音标也能看到。
-
-## 快速开始
-
-需要 Python 3（只用标准库）或任意静态文件服务器：
-
-```bash
-git clone https://github.com/boommanpro/phonetic_symbol_web.git
-cd phonetic_symbol_web
-python3 scripts/serve.py        # 打开 http://127.0.0.1:8000，端口被占用会自动顺延
-```
-
-换别的服务器也可以，比如 `npx serve .` 或 `python3 -m http.server 8000`。
-
-> **不要直接双击 `index.html`。** 页面用 `fetch` 读取数据，`file://` 下会被浏览器拦截，页面上会显示通过 HTTP 打开的说明。
-
-离线缓存和「装到主屏幕」需要 HTTPS，或者 `localhost`、`127.0.0.1`：`python3 scripts/serve.py` 起的地址就可以，部署在 GitHub Pages 上也可以。
 
 ## 作为 Agent Skill 使用
 
@@ -172,81 +132,6 @@ git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills
 | 「把音标网站打开给我孩子用」 | 起服务并打开浏览器，需要的话开局域网访问 |
 
 skill 自带本地启动脚本、数据校验脚本、48 个音标的发音要点，以及编号对照表和代码导读。
-
-## 项目结构
-
-```
-├── index.html               # 页面骨架
-├── css/style.css            # 全部样式，颜色和字体只在 :root 里定义，深色模式是另一套同名变量
-├── js/                      # 入口、音标表、详情面板、搜索、主题、掌握度、音频引擎、测验、离线缓存
-├── data/symbols.json        # 唯一的数据源：音标、例词、要点、易混对、例词音标
-├── fonts/                   # 音标字体子集（Noto Sans，SIL OFL）
-├── audio/                   # 发音：phonetic-N 和 word-<单词>，各有 MP3 和 WebM 两种格式
-├── video/                   # 48 个音标的口型视频（phonetic-N.mp4）
-├── sw.js                    # 离线缓存：页面外壳预先缓存，发音和视频听过就留下
-├── manifest.webmanifest     # 装到主屏幕用的信息
-├── scripts/
-│   ├── serve.py             # 本地启动，自动选端口
-│   ├── validate_data.py     # 数据、媒体、文档一致性校验
-│   ├── sync_docs.py         # 把数据里的表格同步到 README 和 references
-│   ├── build_media.py       # 原始素材 → audio/ 和 video/
-│   ├── screenshots.py      # 生成 README 截图
-│   ├── make_icons.py       # 从 Logo 生成主屏幕图标
-│   └── auto_download.py、extract_words.py   # 重新抓取素材（可选）
-├── tests/smoke.py           # 在真实浏览器里把页面走一遍
-├── references/              # 编号对照表、代码导读、发音要点
-├── docs/                    # Logo、favicon、截图、分享卡片
-└── SKILL.md                 # Agent Skill 说明
-```
-
-## 部署
-
-### GitHub Pages
-
-1. 点右上角 **Fork**
-2. 进入你 fork 的仓库 **Settings → Pages**，**Source** 选 `GitHub Actions`
-3. 推送到 `main`，仓库自带的 `.github/workflows/deploy.yml` 会自动发布到 `https://<你的用户名>.github.io/phonetic_symbol_web/`
-
-GitHub Pages 自带 HTTPS，离线缓存和「添加到主屏幕」可以直接用。
-
-每次推送还会跑一遍 [CI](.github/workflows/ci.yml)：校验数据，再在浏览器里把页面走一遍。
-
-### 其它静态服务器
-
-仓库目录就是站点根目录，没有构建步骤。`rsync` 到 Nginx、上传到对象存储、拖进 Vercel 或 Netlify 都可以直接用：
-
-```bash
-python3 -m http.server 8000                                   # Python
-docker run -d -p 80:80 -v "$(pwd)":/usr/share/nginx/html nginx  # Nginx
-```
-
-## 数据和资源
-
-所有内容都在 `data/symbols.json` 这一个文件里。README 和 `references/` 里的表格由它生成，页面也读它：
-
-```bash
-python3 scripts/sync_docs.py       # 改完数据后，同步文档里的表格
-python3 scripts/validate_data.py   # 校验数据、音频、文档是否一致，最后一行是 OK 才算通过
-```
-
-改例词的步骤：改 `data/symbols.json` 里对应音标的 `words`，在 `transcriptions` 里给新例词补上音标，把 `raw/words/word-<单词>.mp3` 放好，然后运行 `python3 scripts/build_media.py` 和上面两条命令。
-
-改了页面文件要记得两件事：新增的脚本、样式、字体要加进 `sw.js` 的 `SHELL_FILES`（校验脚本会检查漏没漏）；发布新版本时把 `sw.js` 顶部的 `VERSION` 改掉，否则用户手里的旧缓存不会更新。
-
-### 重新抓取素材（可选）
-
-48 个音标的音频、口型视频和全部例词发音都带在仓库里，一般用不到这一步。
-
-```bash
-pip install requests beautifulsoup4 tqdm
-python3 scripts/auto_download.py        # 48 个音标 → raw/video/
-python3 scripts/extract_words.py        # 例词 → raw/words/，并写回 data/symbols.json
-python3 scripts/build_media.py          # raw/ → audio/ 和 video/（需要 ffmpeg）
-python3 scripts/sync_docs.py
-python3 scripts/validate_data.py
-```
-
-`extract_words.py` 会覆盖它抓到的那几个音标的例词，自己加过例词的先备份。脚本每次请求之间间隔 1 秒，请保持。源站点不一定能访问，抓取失败时仓库内置的资源不受影响。
 
 ## Star History
 
@@ -277,24 +162,3 @@ v0.x 到 v1.0.0 的标签是后来按提交记录补打的，对应的代码就�
 - [x] 离线可用（PWA）（v1.4.0）
 - [ ] 更多例词
 - [ ] 更换音频和口型视频的来源（自录或合成语音），去掉第三方素材的版权顾虑
-
-## 贡献
-
-欢迎提 Issue 和 PR。本地开发：
-
-```bash
-python3 scripts/serve.py                 # 起服务
-python3 scripts/validate_data.py         # 改完数据后校验，最后一行是 OK 才算通过
-python3 tests/smoke.py                   # 在浏览器里把页面走一遍（需要 playwright）
-python3 scripts/screenshots.py          # 改了外观时，重新生成 README 里的截图
-python3 scripts/make_icons.py           # 改了 Logo 时，重新生成主屏幕图标
-```
-
-提交前确认 CI 通过：数据校验、文档同步和浏览器冒烟测试都是绿的。
-
-## 许可证与版权
-
-- 代码以 [MIT License](LICENSE) 开源。
-- 音频和口型视频素材来自 [BBC Learning English](https://www.bbc.co.uk/learningenglish/)，版权归原权利人所有，本项目仅供学习交流。
-- 音标字体是 [Noto Sans](https://fonts.google.com/noto/specimens/Noto+Sans) 的子集，以 [SIL Open Font License 1.1](fonts/OFL.txt) 授权。
-- Logo 的矢量母版是 `docs/logo.svg`，图标和 favicon 都由它导出。

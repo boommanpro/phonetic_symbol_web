@@ -93,29 +93,6 @@ The interface text is in Chinese, aimed at Chinese speakers learning English. Th
 - **Keyboard friendly**: everything can be done without a mouse
 - **Agent Skill**: installable in tools that support Agent Skills, such as Claude Code, Cursor and ZCode. See [Use it as an Agent Skill](#use-it-as-an-agent-skill)
 
-## Size and speed
-
-v1.2.0 slimmed the whole site down, v1.3.0 rebuilt the interface without giving any of it back, and v1.4.0 added the quiz and offline use:
-
-| | v1.1.0 | v1.2.0 | v1.3.0 | v1.4.0 |
-| --- | --- | --- | --- | --- |
-| Downloaded by one hover | 573 KB (a 1080p video, used only for its sound) | about 6 KB (WebM) or 12 KB (MP3) | about 6 KB (WebM) or 12 KB (MP3) | about 6 KB (WebM) or 12 KB (MP3), kept on the device |
-| Downloaded by opening a symbol | left the site for an external page | left the site for an external page | about 40 KB (a 640 px wide mouth video) | about 40 KB (the mouth video), kept on the device |
-| Page itself | 29 KB plus Tailwind 407 KB and Font Awesome 102 KB from a CDN | 56 KB, about 18 KB gzipped | 60 KB, about 23 KB gzipped | 79 KB for the first screen, about 29 KB gzipped; the quiz module (19 KB) loads when the page is idle |
-| External requests | 3 CDN scripts, one of them render-blocking | 0 | 0 | 0 |
-| Audio and video in total | 17.6 MB | 4.2 MB | 4.2 MB | 4.2 MB |
-| Loudness of the clips | average volume differs by 26 dB | aligned to about −22 dB | aligned to about −22 dB | aligned to about −22 dB |
-| Phone layout, dark mode | no | no | yes | yes |
-| Opens with the network down | no | no | no | yes |
-
-How:
-
-- **Audio and video are separate files.** Hovering plays a small audio-only file, shipped as WebM (Opus, smaller) and MP3 (most compatible); the browser picks the one it can play.
-- **The CSS is written by hand.** No Tailwind compiled at runtime from a CDN. As of v1.4.0 the first screen needs 29 KB of styles and 43 KB of scripts, written by hand, with no framework or build step. A mouth video is only downloaded when a symbol is opened, and the quiz module waits until the page is idle.
-- **Offline caching comes in three kinds.** The shell (HTML, styles, scripts, fonts, data) is cached as soon as the page is opened. Audio and video stay on the device once played, and the footer can cache all of them in one go. When the browser asks for a few bytes of a video, as Safari does, the service worker slices them out of the cached file.
-- **The font keeps only the characters in use.** Noto Sans (SIL OFL), cut down to the 38 glyphs the 48 symbols need.
-- **Every clip is normalised.** Average volume is aligned when the media is built, so moving between symbols never jumps in loudness.
-
 ## The 48 symbols
 
 <!-- symbols-en:start -->
@@ -129,22 +106,6 @@ How:
 <!-- symbols-en:end -->
 
 Example words, articulation tips and common mistakes for Chinese speakers are in [references/symbol-guide.md](references/symbol-guide.md) (Chinese); the page shows the same text when you open a symbol.
-
-## Quick start
-
-You need Python 3 (standard library only) or any static file server:
-
-```bash
-git clone https://github.com/boommanpro/phonetic_symbol_web.git
-cd phonetic_symbol_web
-python3 scripts/serve.py        # opens http://127.0.0.1:8000, moves to the next free port if taken
-```
-
-Any other server works too, for example `npx serve .` or `python3 -m http.server 8000`.
-
-> **Do not open `index.html` by double-clicking it.** The page loads its data with `fetch`, which browsers block on `file://`; the page then shows how to serve it over HTTP instead.
-
-Offline caching and "add to home screen" need HTTPS, or `localhost` / `127.0.0.1`. The address printed by `python3 scripts/serve.py` qualifies, and so does GitHub Pages.
 
 ## Use it as an Agent Skill
 
@@ -173,81 +134,6 @@ git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills
 | 「把音标网站打开给我孩子用」 | Starts the server and opens the browser, on the LAN if you ask |
 
 The skill bundles a local server script, a data validator, articulation notes for all 48 symbols and a code map.
-
-## Project layout
-
-```
-├── index.html               # Page skeleton
-├── css/style.css            # All styles; colours and fonts are defined once in :root, dark mode is a second set of the same variables
-├── js/                      # Entry point, chart, details panel, search, theme, mastered marks, audio engine, quiz, offline caching
-├── data/symbols.json        # The single source of truth: symbols, words, tips, confusable pairs, transcriptions
-├── fonts/                   # Font subset for the symbols (Noto Sans, SIL OFL)
-├── audio/                   # Pronunciation: phonetic-N and word-<word>, as MP3 and WebM
-├── video/                   # Mouth videos for the 48 symbols (phonetic-N.mp4)
-├── sw.js                    # Offline caching: the shell is precached, audio and video stay once played
-├── manifest.webmanifest     # What the browser needs to install the site to a home screen
-├── scripts/
-│   ├── serve.py             # Local server, picks a free port
-│   ├── validate_data.py     # Checks data, media and docs agree
-│   ├── sync_docs.py         # Writes the data tables into the READMEs and references
-│   ├── build_media.py       # Raw downloads → audio/ and video/
-│   ├── screenshots.py      # Generates the README screenshots
-│   ├── make_icons.py       # Generates the home-screen icons from the logo
-│   └── auto_download.py, extract_words.py   # Re-download the media (optional)
-├── tests/smoke.py           # Walks through the page in a real browser
-├── references/              # Number mapping, code map, articulation guide
-├── docs/                    # Logo, favicons, screenshots, social card
-└── SKILL.md                 # Agent Skill instructions
-```
-
-## Deployment
-
-### GitHub Pages
-
-1. Click **Fork**
-2. In your fork, go to **Settings → Pages** and set **Source** to `GitHub Actions`
-3. Push to `main`. The included `.github/workflows/deploy.yml` publishes the site to `https://<your-username>.github.io/phonetic_symbol_web/`
-
-GitHub Pages serves over HTTPS, so offline caching and "add to home screen" work as they are.
-
-Every push also runs [CI](.github/workflows/ci.yml): it validates the data and then walks through the page in a browser.
-
-### Any static server
-
-The repository directory is the site root and there is no build step. `rsync` it to Nginx, upload it to object storage, or drop it into Vercel or Netlify:
-
-```bash
-python3 -m http.server 8000                                   # Python
-docker run -d -p 80:80 -v "$(pwd)":/usr/share/nginx/html nginx  # Nginx
-```
-
-## Data and media
-
-Everything lives in one file, `data/symbols.json`. The tables in this README and in `references/` are generated from it, and the page reads it too:
-
-```bash
-python3 scripts/sync_docs.py       # after editing the data: refresh the generated tables
-python3 scripts/validate_data.py   # data, audio and docs agree; the last line must be OK
-```
-
-To add an example word: add it to the symbol's `words` in `data/symbols.json`, add its transcription under `transcriptions`, put `raw/words/word-<word>.mp3` in place, then run `python3 scripts/build_media.py` and the two commands above.
-
-When you change the page's files, two things to remember: new scripts, styles or fonts must be added to `SHELL_FILES` in `sw.js` (the validator checks for omissions), and every release must change `VERSION` at the top of `sw.js`, or users keep the old cached files.
-
-### Re-download the media (optional)
-
-All 48 clips and every example-word audio file ship with the repository. You rarely need this step.
-
-```bash
-pip install requests beautifulsoup4 tqdm
-python3 scripts/auto_download.py        # 48 symbols → raw/video/
-python3 scripts/extract_words.py        # Example words → raw/words/, written back to data/symbols.json
-python3 scripts/build_media.py          # raw/ → audio/ and video/ (needs ffmpeg)
-python3 scripts/sync_docs.py
-python3 scripts/validate_data.py
-```
-
-`extract_words.py` overwrites the words of every symbol it managed to scrape, so back up first if you added your own. The scripts wait one second between requests; please keep it that way. The source site is not always reachable. If a download fails, the bundled media is unaffected.
 
 ## Star History
 
@@ -278,24 +164,3 @@ The tags from v0.1.0 to v1.0.0 were added later from the commit history and poin
 - [x] Offline use (PWA) (v1.4.0)
 - [ ] More example words
 - [ ] Replace the audio and mouth videos (own recordings or synthetic voices) to drop the third-party material
-
-## Contributing
-
-Issues and pull requests are welcome. Local development:
-
-```bash
-python3 scripts/serve.py                 # start the site
-python3 scripts/validate_data.py         # after changing the data; the last line must be OK
-python3 tests/smoke.py                   # walk through the page in a browser (needs playwright)
-python3 scripts/screenshots.py          # after changing the look: regenerate the README screenshots
-python3 scripts/make_icons.py           # after changing the logo: regenerate the home-screen icons
-```
-
-Before you open a PR, make sure CI is green: the data check, the docs check and the browser smoke test.
-
-## License and attribution
-
-- Code is released under the [MIT License](LICENSE).
-- The audio and mouth-video clips come from [BBC Learning English](https://www.bbc.co.uk/learningenglish/). Copyright belongs to the rights holders; they are included for learning purposes only.
-- The font for the symbols is a subset of [Noto Sans](https://fonts.google.com/noto/specimens/Noto+Sans), licensed under the [SIL Open Font License 1.1](fonts/OFL.txt).
-- `docs/logo.svg` is the vector master; the icons and favicons are exported from it.
