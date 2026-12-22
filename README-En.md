@@ -4,7 +4,7 @@
 
 <h1 align="center">English Phonetic Symbols · 英语音标学习</h1>
 
-<p align="center">All 48 English IPA symbols. Hover to listen, with example words; open a symbol for the mouth video, articulation tips and the closest confusable sound. Quiz yourself on what you hear, and use it offline. Works on phones, with dark mode, search and progress tracking. Pure static, zero dependencies, zero external requests, and an Agent Skill.</p>
+<p align="center">All 48 English IPA symbols. Hover to listen, with example words; open a symbol for the mouth video, articulation tips and the closest confusable sound. Quiz yourself on what you hear, and use it offline. Works on phones, with dark mode, search and progress tracking. Pure static, zero dependencies, and an Agent Skill.</p>
 
 <p align="center">
   English · <a href="README.md">中文</a> · <a href="https://boommanpro.github.io/phonetic_symbol_web/">Live demo →</a>
@@ -31,7 +31,7 @@
 
 An interactive page for learning English phonetic symbols. The 48 symbols are laid out as a chart of cards, each printed with its symbol and three example words: rest the mouse on one and it repeats the sound, then reads through its example words. Click to pin it in the side panel, where you get the mouth video, how the sound is made, where Chinese speakers usually go wrong, and an alternating playback of the sound it is most easily confused with. On a phone the details slide up from the bottom. Mark a symbol as mastered and the progress ring keeps score, stored only in your own browser. Switch to the quiz to test yourself: listen and pick the symbol, listen to a word and pick its sound, or pick the word that contains a given sound. A wrong answer is explained on the spot and comes back at the end of the round. No textbook, and no need to leave the page.
 
-It is deliberately small: the first screen is 79 KB (29 KB gzipped), loads no third-party scripts, and works behind a firewall. Once opened, the page is cached on the device; tap 「缓存全部发音」 (cache all audio) in the footer and it works with no network at all. It can also be installed to the home screen. No framework, no build step, no dependencies. It is also an Agent Skill: install it and let an agent run the site for you, deploy it, change its content, or coach you through pronunciation.
+It is deliberately small: the first screen's page, styles and scripts add up to 83 KB (31 KB gzipped), loads no third-party scripts, and works behind a firewall. Once opened, the page is cached on the device; tap 「缓存全部发音」 (cache all audio) in the footer and it works with no network at all. It can also be installed to the home screen. No framework, no build step, no dependencies. It is also an Agent Skill: install it and let an agent run the site for you, deploy it, change its content, or coach you through pronunciation.
 
 The interface text is in Chinese, aimed at Chinese speakers learning English. The skill instructions are in Chinese as well.
 
@@ -57,6 +57,7 @@ The interface text is in Chinese, aimed at Chinese speakers learning English. Th
 <tr><td>Dark mode</td><td>Toggle in the top right. Follows the system by default and remembers your choice</td></tr>
 <tr><td>Quiz</td><td>Switch to 「测验」 in the top bar. Three question types take turns: listen and pick the symbol, listen to a word and pick its sound, pick the word that contains a given sound. A wrong answer is explained at once. Scope by vowels, consonants or your wrong answers; 10, 20 or 50 questions a round. Keys 1–4 answer, Space replays or moves on</td></tr>
 <tr><td>Offline</td><td>「缓存全部发音」 (about 1 MB) and 「缓存口型视频」 (about 1.8 MB) in the footer keep everything on the device, so it opens and plays with no network. The browser menu can install it to the home screen</td></tr>
+<tr><td>GitHub button</td><td>Top right: the GitHub mark with the star count. Click it to open the repository. The count refreshes itself once the page is idle; if GitHub cannot be reached, it keeps the number written in at release time</td></tr>
 </table>
 
 <p>Touch screens have no hover: tapping a symbol slides its details up from the bottom, with everything the side panel has. Close it with the button, by dragging the handle down, or by tapping outside it.</p>
@@ -88,7 +89,7 @@ The interface text is in Chinese, aimed at Chinese speakers learning English. Th
 - **Works offline**: one visit is enough, audio and videos can be cached in one tap, and it installs to the home screen
 - **Works on phones**: a card chart and details that slide up from the bottom, so there is something to tap even without hover
 - **Dark mode**: follows the system, or set it yourself
-- **Zero dependencies, zero external requests**: styles, scripts, fonts and data all live in the repository, so it works offline
+- **Zero dependencies**: styles, scripts, fonts and data all live in the repository, so it works offline. The GitHub button in the top right asks GitHub for the star count once; if it cannot, nothing else is affected
 - **Consistent glyphs**: an 11.6 KB font subset makes the symbols look the same on Mac, Windows and Android
 - **Keyboard friendly**: everything can be done without a mouse
 - **Agent Skill**: installable in tools that support Agent Skills, such as Claude Code, Cursor and ZCode. See [Use it as an Agent Skill](#use-it-as-an-agent-skill)
@@ -143,6 +144,7 @@ The skill bundles a local server script, a data validator, articulation notes fo
 
 | Version | What changed |
 | --- | --- |
+| [v1.5.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.5.0) | GitHub button in the top right: the GitHub mark with the star count, which refreshes itself after the page loads; shown on phones too |
 | [v1.4.1](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.1) | Fix: on a slow network the footer count could show one less than "cache all" had stored |
 | [v1.4.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.0) | Quiz mode (three question types, instant explanations, review of wrong answers, adjustable scope and length); works offline (opens with the network down, cache all audio and videos, install to the home screen) |
 | [v1.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.3.0) | New interface: card chart, side details panel (mouth video, slow and alternating playback), bottom sheet on phones, search, group filter, mastered marks, dark mode, keyboard navigation |

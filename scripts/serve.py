@@ -37,6 +37,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass  # 保持终端输出干净
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # 浏览器打开页面时一次并发十几个请求；默认的监听队列只有 5 个位置，机器忙的时候会丢连接
+    request_queue_size = 128
+
+
 def main():
     parser = argparse.ArgumentParser(description="启动英语音标学习网站本地服务器")
     parser.add_argument("--port", type=int, default=8000, help="端口，默认 8000")
@@ -51,7 +56,7 @@ def main():
     if tries >= 20:
         raise SystemExit(f"{args.port} 起连续 20 个端口都被占用，请用 --port 指定其它端口")
 
-    httpd = http.server.ThreadingHTTPServer(
+    httpd = Server(
         (args.bind, port), functools.partial(Handler, directory=ROOT)
     )
     print(f"网站目录: {ROOT}", flush=True)

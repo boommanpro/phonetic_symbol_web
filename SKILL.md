@@ -7,7 +7,7 @@ description: |
 
 # 英语音标学习 · Agent Skill
 
-**这个仓库本身就是 skill**：`SKILL.md` 旁边就是一个可以直接运行的网站。纯静态、零依赖、不请求任何外部资源，48 个音标的发音、131 个例词的发音和口型视频都已内置。装了 skill，Agent 同时拿到了网站和操作它的方法。
+**这个仓库本身就是 skill**：`SKILL.md` 旁边就是一个可以直接运行的网站。纯静态、零依赖，除了右上角的 GitHub 按钮会向 GitHub 查一次星标数，不请求任何外部资源；48 个音标的发音、131 个例词的发音和口型视频都已内置。装了 skill，Agent 同时拿到了网站和操作它的方法。
 
 ## 先判断用户想要什么
 
@@ -106,6 +106,7 @@ gh api repos/{owner}/phonetic-symbol-web/pages --jq .html_url
 | 搜索的匹配规则 | `js/search.js` |
 | 测验的题型、提示文字、题数选项 | `js/quiz.js` 顶部的 `TYPES` 和 `COUNTS` |
 | 离线缓存 | `sw.js`：发布新版本必须改顶部的 `VERSION`；新增的页面文件要加进 `SHELL_FILES`（校验脚本会检查） |
+| 右上角 GitHub 按钮的仓库和星标数 | 仓库地址改 `index.html` 里 `.gh` 链接的 `href`。星标数在部署时自动写进页面（`scripts/bake_stars.py`，被限流时带上令牌：`GITHUB_TOKEN=$(gh auth token) python3 scripts/bake_stars.py`），页面空闲时再由 `js/stars.js` 向 GitHub 查最新的；手机上的宽度规则在 `css/style.css` 末尾 |
 | 装到主屏幕的图标和名称 | 改 `docs/logo.svg` 后运行 `python3 scripts/make_icons.py`；名称在 `manifest.webmanifest` 和 `index.html` 的 `apple-mobile-web-app-title` |
 | 给某音标加例词 | `data/symbols.json` 对应音标的 `words`；在 `transcriptions` 里给新例词补音标；把 `raw/words/word-<单词>.mp3` 放好；运行 `python3 scripts/build_media.py` |
 | 改发音要点、常见错误 | `data/symbols.json` 的 `tip`、`mistake` |
@@ -179,12 +180,13 @@ python3 scripts/serve.py            # 然后打开 http://127.0.0.1:8000/#quiz�
 SKILL.md                      本文件
 index.html                    页面骨架
 css/style.css                 全部样式
-js/app.js                     入口：主题、加载数据、搜索快捷键、开启声音的提示
+js/app.js                     入口：主题、加载数据、搜索快捷键、开启声音的提示、离线缓存
 js/learn.js                   音标表：卡片、筛选、键盘，右侧面板和底部面板的切换
 js/detail.js                  详情面板：口型视频、播放、慢速、交替播放、掌握度
 js/search.js                  搜索的匹配与排序
 js/quiz.js                    测验模式（页面空闲时才加载）
 js/offline.js                 离线：注册 Service Worker、缓存全部发音、新版本提示
+js/stars.js                   右上角 GitHub 按钮的星标数：页面空闲时向 GitHub 查最新的
 sw.js                         Service Worker：预先缓存页面外壳，发音和视频听过就留下
 manifest.webmanifest          装到主屏幕用的信息
 js/theme.js、js/mastered.js    深色模式；「已掌握」的记录
@@ -201,6 +203,7 @@ scripts/auto_download.py      抓取音标音视频到 raw/
 scripts/extract_words.py      抓取例词到 raw/ 并写回数据
 scripts/screenshots.py        生成 README 截图
 scripts/make_icons.py         从 Logo 生成主屏幕图标
+scripts/bake_stars.py         把当前的星标数写进 index.html（部署时自动运行）
 tests/smoke.py                浏览器冒烟测试
 references/data-model.md      数据结构、页面行为、代码导读
 references/symbol-guide.md    48 个音标的发音要点与易混对比（带练时查）

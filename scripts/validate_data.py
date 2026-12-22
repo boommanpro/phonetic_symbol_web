@@ -63,6 +63,19 @@ def check_offline():
     return out
 
 
+def check_github_button():
+    """右上角 GitHub 按钮里的星标数要前后一致：data-stars、显示的数字、aria-label 是同一个数。"""
+    with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    tag = re.search(r'<a class="gh"[^>]*>', html)
+    shown = re.search(r"<b data-star-count>(\d+)</b>", html)
+    label = re.search(r'aria-label="在 GitHub 上查看或加星标（目前 (\d+) 个星）"', html)
+    values = [m and m.group(1) for m in (re.search(r'data-stars="(\d+)"', tag.group(0)) if tag else None, shown, label)]
+    if len(set(values)) != 1 or None in values:
+        return [f"index.html 右上角 GitHub 按钮的星标数不一致（{values}），运行 python3 scripts/bake_stars.py 重新写入"]
+    return []
+
+
 def main():
     errors, warnings = [], []
     data = datalib.load()
@@ -151,6 +164,9 @@ def main():
 
     # 离线缓存：sw.js 里的清单必须覆盖页面外壳的全部文件，否则断网时会缺文件
     errors += check_offline()
+
+    # 右上角的 GitHub 按钮：写进页面的星标数前后要一致
+    errors += check_github_button()
 
     # 文档
     errors += sync_docs.outdated(ROOT, data)

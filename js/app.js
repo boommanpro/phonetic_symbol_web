@@ -1,4 +1,4 @@
-// 入口：主题、数据加载、学习页和测验页的切换、搜索快捷键、「开启声音」的提示、离线缓存。
+// 入口：主题、GitHub 按钮的星标数、数据加载、学习页和测验页的切换、搜索快捷键、「开启声音」的提示、离线缓存。
 // 测验模块（js/quiz.js）不挡首屏：页面空闲时再加载，用户点「测验」时如果还没加载完就等一下。
 
 import { loadData } from './data.js';
@@ -7,10 +7,12 @@ import { toast, hideToast, icon } from './ui.js';
 import { initTheme } from './theme.js';
 import { mount as mountLearn } from './learn.js';
 import { initOffline } from './offline.js';
+import { initStars } from './stars.js';
 
 const $ = id => document.getElementById(id);
 
 initTheme($('themeToggle'));
+initStars($('gh'));
 $('searchToggle').innerHTML = icon('search', 18);
 $('searchKbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 

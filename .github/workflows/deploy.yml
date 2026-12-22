@@ -21,6 +21,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: 写入当前的星标数
+        run: python3 scripts/bake_stars.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 

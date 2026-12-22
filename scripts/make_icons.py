@@ -45,6 +45,7 @@ def main():
     work = tempfile.mkdtemp(prefix="psw-icons-")
     shutil.copy(os.path.join(OUT, "logo.svg"), work)
     socketserver.TCPServer.allow_reuse_address = True
+    socketserver.TCPServer.request_queue_size = 128       # 浏览器一次并发十几个请求，默认的 5 在机器忙时会丢连接
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=work))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{srv.server_address[1]}/"

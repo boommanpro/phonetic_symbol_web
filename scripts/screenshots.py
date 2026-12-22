@@ -39,6 +39,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def serve():
     socketserver.TCPServer.allow_reuse_address = True
+    socketserver.TCPServer.request_queue_size = 128       # 浏览器一次并发十几个请求，默认的 5 在机器忙时会丢连接
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, f"http://127.0.0.1:{srv.server_address[1]}/"

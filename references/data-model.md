@@ -187,6 +187,14 @@
 - 只缓存浏览器自己会用的那一种音频格式（能播 WebM 就只缓存 WebM）。全部发音 179 个文件，WebM 约 0.9 MB；口型视频 48 个，约 1.8 MB。
 - 需要 HTTPS，或者 `localhost`、`127.0.0.1`。用局域网 IP 通过 HTTP 访问时不会注册，页脚会说明当前地址不能离线缓存，其余功能照常。
 
+## 星标数是怎么来的
+
+右上角的 GitHub 按钮显示仓库的星标数，有两个来源，缺了哪个都不影响使用：
+
+- **发布时写进页面的数字。** `scripts/bake_stars.py` 向 GitHub 查一次，把结果写进 `index.html` 的三处（`data-stars`、显示出来的数字、`aria-label`），部署流程每次都先运行它。页面一打开显示的就是这个数，断网、内网、GitHub 连不上时也一直是它。本地手动更新：`python3 scripts/bake_stars.py`，被限流时带上令牌：`GITHUB_TOKEN=$(gh auth token) python3 scripts/bake_stars.py`。
+- **页面空闲时查的最新数字。** `js/stars.js` 等页面空闲后向 `https://api.github.com/repos/<用户>/<仓库>` 查一次，这是全站唯一的站外请求；6 秒没回就放弃，查不到就保持原样。匿名查询每个 IP 每小时只有 60 次，共用出口 IP 的访客（公司、校园、代理）常常会撞上 403，所以页面不能指望这个请求成功。
+- 仓库地址只写在 `index.html` 里 `.gh` 链接的 `href` 上，脚本和页面都从那里读，换仓库只改这一处。
+
 ## 改代码时看哪里
 
 | 想改 | 位置 |
@@ -204,6 +212,7 @@
 | 离线缓存要预先存哪些文件 | `sw.js` 的 `SHELL_FILES` |
 | 装到主屏幕的名称、颜色 | `manifest.webmanifest`，以及 `index.html` 里的 `theme-color` 和 `apple-mobile-web-app-*` |
 | 快捷键 | `js/app.js`（搜索），`js/learn.js`（方向键、Home、End） |
+| 右上角 GitHub 按钮的仓库地址 | `index.html` 里 `.gh` 链接的 `href`；星标数的来龙去脉见上面「星标数是怎么来的」 |
 | 手机和桌面的分界 | `css/style.css` 的 `@media (max-width: 1023px)`，以及 `js/learn.js` 里 `min-width: 1024px` 的判断，两处要一致 |
 | 哪些操作会出声 | `js/learn.js`、`js/detail.js` |
 | 加一个音标或例词 | `data/symbols.json`，再补音频文件并运行 `scripts/validate_data.py` |

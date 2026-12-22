@@ -9,6 +9,7 @@
     python3 tests/smoke.py --headed        # 弹出窗口，肉眼看着跑
     python3 tests/smoke.py --keep-open     # 跑完不关浏览器
     python3 tests/smoke.py --url https://example.github.io/phonetic_symbol_web/   # 测线上站点
+    python3 tests/smoke.py --url https://example.github.io/phonetic_symbol_web/ --direct   # 同上，但不走代理
 依赖: pip install playwright && python3 -m playwright install chromium
 
 无头浏览器通常不执行自动播放策略，所以这里注入一层假的：页面被点击或按键之前，play() 一律拒绝，
@@ -25,6 +26,7 @@ import re
 import socketserver
 import sys
 import threading
+import urllib.request
 
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +35,44 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import datalib  # noqa: E402  只依赖标准库；用它核对测验的题目
 
 DATA = datalib.load()
+
+# 右上角的 GitHub 按钮：页面空闲时会向 GitHub 查一次星标数（全站唯一的站外请求）。
+# 测本地站点时不去碰真的 GitHub：CI 的机器匿名额度不稳，结果会时好时坏；页面归 Service Worker 管之后，Playwright 的网络拦截
+# 在 WebKit 里也不生效。所以把页面里的 fetch 换掉，只接管发往 GitHub 接口的请求，别的请求照常。
+# 测线上站点（--url）时不换，真的查一次，再和页面显示的对一对。
+#   __starsCalls()     页面请求过的地址；页面自己放弃了的请求记下等了多久
+#   __starsRelease()   让扣着不回的请求现在就回
+FAKE_STARS = """
+(() => {
+  const real = window.fetch;
+  const answer = @@BODY@@ || { stargazers_count: 1234 };
+  const status = @@STATUS@@;
+  const hold = @@HOLD@@;
+  const calls = [];
+  window.__starsRelease = () => { calls.forEach(c => c.reply()); };
+  window.__starsCalls = () => calls.map(c => ({ url: c.url, gaveUp: !!c.gaveUp, waited: c.gaveUp ? Math.round(c.gaveUp - c.at) : null }));
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : input.url;
+    if (!url.startsWith('https://api.github.com/')) return real.apply(this, arguments);
+    return new Promise((resolve, reject) => {
+      const call = { url, at: performance.now(), gaveUp: 0, reply: null };
+      calls.push(call);
+      const signal = init && init.signal;
+      if (signal) signal.addEventListener('abort', () => { call.gaveUp = performance.now();
+                                   reject(new DOMException('The operation was aborted.', 'AbortError')); }, { once: true });
+      call.reply = () => setTimeout(() => resolve(new Response(typeof answer === 'string' ? answer : JSON.stringify(answer), { status })), 30);
+      if (!hold) call.reply();
+    });
+  };
+})();
+"""
+GITHUB_API = "https://api.github.com/repos/boommanpro/phonetic_symbol_web"
+GITHUB_LINK = "https://github.com/boommanpro/phonetic_symbol_web"
+MOCK_STARS = 1234
+with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as _f:
+    BAKED_STARS = int(re.search(r'data-stars="(\d+)"', _f.read()).group(1))     # 发布时写进页面的那个数
+LIVE = False                                   # 测的是不是线上站点
+COUNT, WANT = MOCK_STARS, "1.2k"               # 页面最终应当显示的星标数和它的写法；线上查不到真实数字时 WANT 是 None
 
 # 假的浏览器策略 + 播放记录。
 #   __live()  此刻正在出声的媒体文件（静音的口型视频不算）
@@ -95,6 +135,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def serve(port=0):
     handler = functools.partial(Quiet, directory=ROOT)
     socketserver.TCPServer.allow_reuse_address = True
+    socketserver.TCPServer.request_queue_size = 128       # 浏览器一次并发十几个请求，默认的 5 在机器忙时会丢连接
     srv = socketserver.ThreadingTCPServer(("127.0.0.1", port), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
@@ -151,6 +192,43 @@ def sounds_in(word):
     return datalib.parse_ipa(DATA["transcriptions"][word], DATA)
 
 
+def fmt_stars(n):
+    """和 js/stars.js 的 formatStars 是同一套写法：999 以内写全，1000 以上写成 1.2k。"""
+    return str(n) if n < 1000 else f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "k"
+
+
+def github_stars(direct=False):
+    """真的向 GitHub 查一次星标数，只在做线上验证时用。查不到（没网、匿名额度用完）就返回 None。"""
+    try:
+        import certifi
+        import ssl
+        ca = ssl.create_default_context(cafile=certifi.where())      # python.org 的 Python 在 macOS 上没有系统证书
+    except Exception:
+        ca = None
+    try:
+        req = urllib.request.Request(GITHUB_API, headers={"Accept": "application/vnd.github+json", "User-Agent": "phonetic-symbol-web-smoke"})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ca)) if direct else None
+        with (opener.open(req, timeout=15) if opener else urllib.request.urlopen(req, timeout=15, context=ca)) as res:
+            return json.load(res)["stargazers_count"]
+    except Exception as e:
+        print(f"INFO  没查到 GitHub 上的星标数（{e}），这一遍只验证按钮显示的是一个数字")
+        return None
+
+
+def fake_stars(ctx, body=None, status=200, hold=False):
+    """把页面里查星标数的请求接管过来（见 FAKE_STARS）：body 是回答的内容，hold=True 是扣着不回、等页面自己放弃。"""
+    ctx.add_init_script(FAKE_STARS.replace("@@BODY@@", json.dumps(body)).replace("@@STATUS@@", str(status))
+                        .replace("@@HOLD@@", "true" if hold else "false"))
+
+
+def stars_text(page):
+    return page.locator("[data-star-count]").inner_text()
+
+
+def is_count(text):
+    return bool(re.fullmatch(r"\d+(\.\d)?k?", text))
+
+
 def watch(page, console, prefix=""):
     def note(m):                                         # 带上出错资源的地址，不然「Failed to load resource」不知道说的是哪个文件
         where = f" @ {m.location['url']}" if m.location.get("url") else ""
@@ -175,9 +253,13 @@ def wait_quiet(page):
 def desktop(c, browser, url, origin, console, external):
     ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
     ctx.add_init_script(FAKE_POLICY)
+    if not LIVE:                                           # 查星标数的请求先扣着，看页面刚打开时显示的是哪一个数
+        fake_stars(ctx, hold=True)
     page = ctx.new_page()
     watch(page, console)
     page.on("request", lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
+    answered = {}                                         # 线上站点：GitHub 的接口实际答了什么
+    page.on("response", lambda r: answered.setdefault(r.url, r.status) if r.url.startswith("https://api.github.com/") else None)
 
     live = lambda: page.evaluate("window.__live()")
     plays = lambda: page.evaluate("window.__plays || 0")
@@ -206,8 +288,36 @@ def desktop(c, browser, url, origin, console, external):
     c.that(page.locator("#chart section").count() == 5, "分为 5 个类别")
     words = text(".card[data-id='8'] .words")
     c.that(all(w in words for w in ("mass", "ant", "lamb")), "卡片上直接印着例词", words)
-    c.that(all(u.startswith(origin) for u in external), "没有任何外部请求",
-           ", ".join(u.split('/')[2] for u in external if not u.startswith(origin))[:80])
+    others = [u for u in external if not u.startswith(origin) and u != GITHUB_API]
+    c.that(not others, "除了向 GitHub 查星标数，没有别的站外请求",
+           ", ".join(u.split('/')[2] for u in others)[:80])
+
+    # ---- 右上角的 GitHub 按钮：标志、指向仓库的链接、星标数
+    gh = page.locator(".topbar .gh")
+    c.that(gh.count() == 1 and gh.get_attribute("href") == GITHUB_LINK and gh.locator("svg.gh-mark path").count() == 1
+           and gh.locator("svg.gh-mark").get_attribute("viewBox") == "0 0 16 16", "右上角是 GitHub 的标志，链到仓库")
+    calls = lambda: page.evaluate("window.__starsCalls ? window.__starsCalls() : []")
+    if not LIVE:                                          # 请求还扣着，数字只能是发布时写进页面的那一个
+        c.that(stars_text(page) == fmt_stars(BAKED_STARS), "一打开就显示发布时写入的星标数", stars_text(page))
+    for _ in range(60):                                   # 等页面挑空闲的时候把请求发出来
+        if calls() or GITHUB_API in external:
+            break
+        page.wait_for_timeout(100)
+    asked = [x["url"] for x in calls()] or [u for u in external if "api.github.com" in u]
+    c.that(asked == [GITHUB_API], "页面空闲后向 GitHub 的接口查了一次星标数，地址是对的", str(asked))
+    if LIVE and WANT:
+        c.that(answered.get(GITHUB_API) == 200, "线上站点真的从 GitHub 查到了星标数", str(answered))
+    if not LIVE:
+        page.evaluate("window.__starsRelease()")
+    if WANT:
+        try:
+            page.wait_for_function("t => document.querySelector('[data-star-count]').textContent === t", arg=WANT, timeout=20000)
+        except Exception:
+            pass
+        c.that(stars_text(page) == WANT and f"目前 {COUNT} 个星" in (gh.get_attribute("aria-label") or ""),
+               "星标数打开页面后自动更新，读屏文字也跟着换", f"{stars_text(page)} · {gh.get_attribute('aria-label')}")
+    else:
+        c.that(is_count(stars_text(page)), "右上角显示着星标数", stars_text(page))
     c.that(page.evaluate("document.fonts.check('700 16px IPA', '/θæʃɪː/')"), "音标字体子集已加载")
     sym = text(".card[data-id='1'] .sym")
     c.that(sym == "/iː/", "长音用标准音标字符 ː", sym)
@@ -623,6 +733,8 @@ def offline(c, browser, server, url, origin, console, external):
     name = browser.browser_type.name
     ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
     ctx.add_init_script(FAKE_POLICY)
+    if not LIVE:
+        fake_stars(ctx)
     page = ctx.new_page()
     watch(page, console, "离线 ")
     page.on("request", lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
@@ -675,6 +787,7 @@ def offline(c, browser, server, url, origin, console, external):
         page.reload()
         page.wait_for_selector(".card", timeout=20000)
         c.that(page.locator(".card").count() == 48, "断网后刷新，页面照常打开")
+        c.that(is_count(stars_text(page)), "断网后右上角仍有星标数", stars_text(page))
         page.mouse.click(5, 5)
         page.locator(".card[data-id='8']").hover()
         page.wait_for_timeout(900)
@@ -702,10 +815,19 @@ def offline(c, browser, server, url, origin, console, external):
         page.wait_for_selector(".toast.has-action", timeout=20000)
         c.that("有新版本" in page.locator(".toast").inner_text() and page.locator(".toastact").inner_text() == "刷新",
                "后台装好新版本时只提示，不替用户刷新")
-        page.locator(".toastact").click()
-        page.wait_for_load_state()
-        page.wait_for_selector(".card", state="attached")        # 地址还带着 #quiz，卡片是藏着的，在就行
-        c.that(page.locator(".card").count() == 48, "点「刷新」后换成新版本")
+        # 记下还挂着的请求：万一刷新卡住，报错里能看出卡在哪个文件上
+        inflight = set()
+        page.on("request", lambda r: inflight.add(r.url))
+        page.on("requestfinished", lambda r: inflight.discard(r.url))
+        page.on("requestfailed", lambda r: inflight.discard(r.url))
+        try:
+            page.locator(".toastact").click(timeout=15000)
+            page.wait_for_load_state(timeout=15000)
+            page.wait_for_selector(".card", state="attached", timeout=15000)        # 地址还带着 #quiz，卡片是藏着的，在就行
+            reloaded = page.locator(".card").count() == 48
+        except Exception:
+            reloaded = False                                       # 测试用的 sw.js 只缓存了首页，刷新时每个文件都要过一遍刚重启的本地服务器
+        c.that(reloaded, "点「刷新」后换成新版本", "" if reloaded else f"刷新没有在 15 秒内完成，还挂着的请求：{sorted(inflight)[:6]}")
         # 等后台的预取和重新注册都做完再关：页面加载到一半就关，被掐断的请求会在控制台留下报错
         try:
             page.wait_for_load_state("networkidle", timeout=15000)
@@ -719,6 +841,8 @@ def mobile(c, browser, url, origin, console, external):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True,
                               color_scheme="dark")
     ctx.add_init_script(FAKE_POLICY)
+    if not LIVE:
+        fake_stars(ctx)
     m = ctx.new_page()
     watch(m, console, "手机 ")
     m.on("request", lambda r: external.append(r.url) if not r.url.startswith(origin) else None)
@@ -736,6 +860,7 @@ def mobile(c, browser, url, origin, console, external):
     m.tap("#themeToggle")
     c.that(m.evaluate("!document.documentElement.dataset.theme")
            and m.evaluate("JSON.parse(localStorage.getItem('psw.theme'))") == "light", "手动切到浅色后记住选择")
+    c.that(m.locator(".topbar .gh").is_visible() and is_count(stars_text(m)), "手机上右上角也有 GitHub 按钮和星标数", stars_text(m))
 
     m.tap(".card[data-id='8']")
     m.wait_for_timeout(300)
@@ -817,6 +942,66 @@ def mobile(c, browser, url, origin, console, external):
     c.that(m.evaluate("!document.getElementById('layout').hidden") and m.locator(".card").count() == 48, "回到学习")
     ctx.close()
 
+    # 360 像素宽的安卓机：顶栏仍然是一行，GitHub 按钮在最右边
+    narrow = browser.new_context(viewport={"width": 360, "height": 740}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    if not LIVE:
+        fake_stars(narrow)
+    n = narrow.new_page()
+    watch(n, console, "窄屏 ")
+    n.goto(url)
+    n.wait_for_selector(".card")
+    bar = n.evaluate("() => { const b = document.querySelector('.topbar').getBoundingClientRect(), g = document.querySelector('.gh').getBoundingClientRect();"
+                     "return { barH: Math.round(b.height), ghRight: Math.round(g.right), ghBottom: Math.round(g.bottom), vw: innerWidth }; }")
+    c.that(no_scroll(n) and bar["barH"] < 70 and bar["ghBottom"] <= bar["barH"] and bar["ghRight"] <= bar["vw"],
+           "360 像素宽的手机上顶栏还是一行，GitHub 按钮放得下", str(bar))
+    narrow.close()
+
+
+def github_failures(c, browser, url):
+    """GitHub 查不到星标数时（被限流、返回的不像数据、一直不回）：按钮留着原来的数字，页面也不出错。只在测本地站点时跑。"""
+    def open_ctx(body=None, status=200, hold=False):
+        ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+        fake_stars(ctx, body, status, hold)
+        page, own = ctx.new_page(), []
+        watch(page, own)
+        page.goto(url)
+        page.wait_for_selector(".card")
+        return ctx, page, own
+
+    for name, body, status in (("被限流", '{"message":"API rate limit exceeded"}', 403), ("返回的不是数据", "<html>oops</html>", 200),
+                               ("数据里没有星标数", '{"ok": true}', 200)):
+        ctx, page, own = open_ctx(body, status)
+        try:
+            page.wait_for_function("() => window.__starsCalls().length === 1", timeout=15000)
+        except Exception:
+            pass
+        page.wait_for_timeout(200)
+        c.that(stars_text(page) == fmt_stars(BAKED_STARS), f"GitHub {name}时，按钮留着原来的数字", stars_text(page))
+        c.that(not own, f"GitHub {name}时，页面没有报错", "; ".join(own)[:160])
+        ctx.close()
+
+    # 一直不回：页面等 6 秒左右就放弃，数字不变
+    ctx, page, own = open_ctx(hold=True)
+    try:
+        page.wait_for_function("() => window.__starsCalls()[0]?.gaveUp", timeout=20000)
+    except Exception:
+        pass
+    call = (page.evaluate("window.__starsCalls()") or [{}])[0]
+    c.that(call.get("gaveUp") and 5500 <= call["waited"] <= 9000 and stars_text(page) == fmt_stars(BAKED_STARS),
+           "GitHub 一直不回时，页面等 6 秒左右就放弃，数字不变", f"{stars_text(page)} · 等了 {call.get('waited')} 毫秒")
+    c.that(not own, "GitHub 一直不回时，页面没有报错", "; ".join(own)[:160])
+    ctx.close()
+
+    # 数字的写法和 GitHub 一样：1000 以上写成 1.2k
+    for n, shown in ((999, "999"), (1000, "1k"), (1200, "1.2k"), (12000, "12k")):
+        ctx, page, own = open_ctx({"stargazers_count": n})
+        try:
+            page.wait_for_function("t => document.querySelector('[data-star-count]').textContent === t", arg=shown, timeout=15000)
+        except Exception:
+            pass
+        c.that(stars_text(page) == shown, f"星标数 {n} 显示成「{shown}」", stars_text(page))
+        ctx.close()
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -824,11 +1009,16 @@ def main():
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--keep-open", action="store_true", help="跑完不关浏览器，方便手动检查")
     ap.add_argument("--url", help="不起新的服务，直接测试这个地址，比如线上站点")
+    ap.add_argument("--direct", action="store_true", help="浏览器和这个脚本都不走代理，直接连（代理出口的 GitHub 匿名额度用完时用）")
     args = ap.parse_args()
 
+    global LIVE, COUNT, WANT
     server = None
     if args.url:
         url = args.url
+        LIVE = True
+        COUNT = github_stars(direct=args.direct)
+        WANT = fmt_stars(COUNT) if COUNT else None
     else:
         srv = serve()
         server = {"srv": srv, "port": srv.server_address[1]}
@@ -837,10 +1027,20 @@ def main():
     c = Checks()
     console, external = [], []
     with sync_playwright() as p:
-        browser = getattr(p, args.browser).launch(headless=not args.headed)
+        extra = {}
+        if args.direct and args.browser == "chromium":
+            extra["args"] = ["--no-proxy-server"]           # WebKit 没有对应的办法，只能跟着系统代理走
+        browser = getattr(p, args.browser).launch(headless=not args.headed, **extra)
         desktop(c, browser, url, origin, console, external)
         mobile(c, browser, url, origin, console, external)
         offline(c, browser, server, url, origin, console, external)
+        if not LIVE:
+            github_failures(c, browser, url)
+        if LIVE:                               # 线上这一遍里 GitHub 的接口可能没答上来（本地网络、匿名额度用完），按钮会保持原来的数字
+            noise = [x for x in console if GITHUB_API in x and "pageerror" not in x]
+            if noise:
+                print(f"INFO  GitHub 的接口在线上这一遍里没答上来，按钮保持原来的数字：{noise[0][:160]}")
+            console = [x for x in console if x not in noise]
         c.that(not console, "控制台没有报错和警告", "; ".join(console[:3]))
         if args.keep_open:
             input("按回车关闭浏览器…")

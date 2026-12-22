@@ -140,12 +140,21 @@ a { color: inherit; }
   background: var(--card); color: var(--muted); cursor: pointer;
 }
 .iconbtn:hover { background: var(--soft); color: var(--ink); }
+/* GitHub 按钮：标志，后面跟着「★ 星标数」 */
 .gh {
-  height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 10px;
-  border: 1px solid var(--line); border-radius: 12px;
-  font-weight: 600; font-size: 13.5px; text-decoration: none;
+  flex: none; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 11px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+  color: var(--ink); text-decoration: none;
 }
-.gh svg { color: #f59e0b; }
+.gh:hover { background: var(--soft); }
+.gh-mark { flex: none; display: block; }
+.gh-n {
+  display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px;
+  border-radius: 8px; background: var(--soft); color: var(--ink);
+  font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.gh:hover .gh-n { background: var(--card); }
+.gh-n svg { flex: none; color: #f59e0b; }
 .seg { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
 .seg button { padding: 6px 14px; border: 0; border-radius: 9px; background: none; font-weight: 600; font-size: 13.5px; color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--primary-ink); box-shadow: 0 1px 3px rgba(23, 26, 38, .12); }
@@ -417,7 +426,7 @@ a { color: inherit; }
 
 @media (max-width: 1023px) {
   .topbar { height: auto; min-height: 58px; padding: 9px 16px; gap: 12px; flex-wrap: wrap; }
-  .brand .t2, .gh, .panel { display: none; }
+  .brand .t2, .panel { display: none; }
   .brand .logo { width: 30px; height: 30px; }
   .m-only { display: grid; }
   /* 搜索框折到顶栏的第二行，平时收起 */
@@ -441,6 +450,22 @@ a { color: inherit; }
 @media (max-width: 560px) {
   .toast small { display: none; }
   .brand > span { display: none; }        /* 顶栏要给「学习 | 测验」让位置 */
+  .topbar { gap: 8px; }
+  .actions { gap: 5px; }
+  .seg button { padding: 6px 10px; }
+  .gh { gap: 5px; padding: 0 5px 0 8px; }
+  .gh-mark { width: 16px; height: 16px; }
+  .gh-n { padding: 0 5px; font-size: 12px; }
+}
+
+@media (max-width: 399px) {
+  .gh-n svg { display: none; }            /* 窄一些的手机：标志后面只留数字 */
+}
+
+@media (max-width: 359px) {
+  .topbar { padding-left: 12px; padding-right: 12px; }
+  .gh { width: 40px; padding: 0; justify-content: center; }
+  .gh-n { display: none; }                /* 再窄就只留标志，不然顶栏会折成两行 */
 }
 
 @media (prefers-reduced-motion: reduce) {
