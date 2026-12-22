@@ -306,7 +306,10 @@ def desktop(c, browser, url, origin, console, external):
     asked = [x["url"] for x in calls()] or [u for u in external if "api.github.com" in u]
     c.that(asked == [GITHUB_API], "页面空闲后向 GitHub 的接口查了一次星标数，地址是对的", str(asked))
     if LIVE and WANT:
-        c.that(answered.get(GITHUB_API) == 200, "线上站点真的从 GitHub 查到了星标数", str(answered))
+        got = answered.get(GITHUB_API)
+        c.that(got == 200, "线上站点真的从 GitHub 查到了星标数",
+               "" if got == 200 else f"GitHub 的接口{'答的是 ' + str(got) if got else '没有回应'}。浏览器跟着系统代理走的时候，代理出口的匿名额度"
+                                     "（每个 IP 每小时 60 次）可能用完了：稍后再试，或者加 --direct（只对 Chromium 生效）")
     if not LIVE:
         page.evaluate("window.__starsRelease()")
     if WANT:
