@@ -8,8 +8,8 @@
     python3 tests/smoke.py --browser webkit
     python3 tests/smoke.py --headed        # 弹出窗口，肉眼看着跑
     python3 tests/smoke.py --keep-open     # 跑完不关浏览器
-    python3 tests/smoke.py --url https://example.github.io/phonetic_symbol_web/   # 测线上站点
-    python3 tests/smoke.py --url https://example.github.io/phonetic_symbol_web/ --direct   # 同上，但不走代理
+    python3 tests/smoke.py --url https://example.github.io/phonetic-learning/   # 测线上站点
+    python3 tests/smoke.py --url https://example.github.io/phonetic-learning/ --direct   # 同上，但不走代理
 依赖: pip install playwright && python3 -m playwright install chromium
 
 无头浏览器通常不执行自动播放策略，所以这里注入一层假的：页面被点击或按键之前，play() 一律拒绝，
@@ -66,8 +66,8 @@ FAKE_STARS = """
   };
 })();
 """
-GITHUB_API = "https://api.github.com/repos/boommanpro/phonetic_symbol_web"
-GITHUB_LINK = "https://github.com/boommanpro/phonetic_symbol_web"
+GITHUB_API = "https://api.github.com/repos/boommanpro/phonetic-learning"
+GITHUB_LINK = "https://github.com/boommanpro/phonetic-learning"
 MOCK_STARS = 1234
 with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as _f:
     BAKED_STARS = int(re.search(r'data-stars="(\d+)"', _f.read()).group(1))     # 发布时写进页面的那个数
@@ -206,7 +206,7 @@ def github_stars(direct=False):
     except Exception:
         ca = None
     try:
-        req = urllib.request.Request(GITHUB_API, headers={"Accept": "application/vnd.github+json", "User-Agent": "phonetic-symbol-web-smoke"})
+        req = urllib.request.Request(GITHUB_API, headers={"Accept": "application/vnd.github+json", "User-Agent": "phonetic-learning-smoke"})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ca)) if direct else None
         with (opener.open(req, timeout=15) if opener else urllib.request.urlopen(req, timeout=15, context=ca)) as res:
             return json.load(res)["stargazers_count"]
@@ -306,6 +306,10 @@ def desktop(c, browser, url, origin, console, external):
     asked = [x["url"] for x in calls()] or [u for u in external if "api.github.com" in u]
     c.that(asked == [GITHUB_API], "页面空闲后向 GitHub 的接口查了一次星标数，地址是对的", str(asked))
     if LIVE and WANT:
+        for _ in range(150):                              # 等接口回应，网络慢的时候要好几秒
+            if GITHUB_API in answered:
+                break
+            page.wait_for_timeout(100)
         got = answered.get(GITHUB_API)
         c.that(got == 200, "线上站点真的从 GitHub 查到了星标数",
                "" if got == 200 else f"GitHub 的接口{'答的是 ' + str(got) if got else '没有回应'}。浏览器跟着系统代理走的时候，代理出口的匿名额度"

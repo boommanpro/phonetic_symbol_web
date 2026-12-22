@@ -46,7 +46,7 @@ def ca_bundle():
 
 def fetch_stars(repo, token=None):
     req = urllib.request.Request(f"https://api.github.com/repos/{repo}",
-                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "phonetic-symbol-web"})
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "phonetic-learning"})
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(req, timeout=15, context=ca_bundle()) as res:

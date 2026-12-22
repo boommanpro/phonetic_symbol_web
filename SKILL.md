@@ -1,5 +1,5 @@
 ---
-name: phonetic-symbol-web
+name: phonetic-learning
 description: |
   英语音标学习网站（48 个 IPA 音标 · 悬停发音 · 例词跟读 · 口型视频 · 发音要点与易混对比 · 听音辨音测验 · 可离线使用）的 Agent Skill。一条龙把网站在本地跑起来、部署到 GitHub Pages 或任意静态服务器、按需定制（标题、配色、例词、音频、音标），或用站内数据带用户做发音练习、出题测验。
   触发场景：用户提到「音标」「英语音标」「48个音标」「国际音标」「IPA」「音标表」「学音标」「练发音」「发音练习」「跟读」「纠音」「自然拼读」「交替播放」「慢速播放」「测验」「考考我」「出题」「听音辨音」「错题」，想「打开、运行、部署音标网站」或「给孩子、学生搭一个音标学习页」，以及英文 "phonetic symbols"、"IPA chart"、"English pronunciation"、"learn pronunciation"、"phonetic symbol website"。哪怕用户只是说「我想练练音标」也要使用本 skill。
@@ -76,14 +76,14 @@ python3 scripts/serve.py            # 默认 8000 端口，自动打开浏览器
 
 ```bash
 # 在仓库目录里执行：创建仓库并推送
-gh repo create phonetic-symbol-web --public --source=. --remote=origin --push
+gh repo create phonetic-learning --public --source=. --remote=origin --push
 
 # 开启 Pages 并指定用 Actions 部署（已经开启过 Pages 的仓库把 POST 换成 PUT）
-gh api -X POST repos/{owner}/phonetic-symbol-web/pages -f build_type=workflow
+gh api -X POST repos/{owner}/phonetic-learning/pages -f build_type=workflow
 
 # 等工作流跑完，然后确认
 gh run list --limit 3
-gh api repos/{owner}/phonetic-symbol-web/pages --jq .html_url
+gh api repos/{owner}/phonetic-learning/pages --jq .html_url
 ```
 
 发布地址是 `https://<owner>.github.io/<repo>/`。没有 `gh` 时，在网页上操作：仓库 **Settings → Pages → Source** 选 `GitHub Actions`。

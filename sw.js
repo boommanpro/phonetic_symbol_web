@@ -6,7 +6,7 @@
 //
 // 这个文件不能用 ES 模块（注册时没有写 type: 'module'），也不依赖任何其它文件。
 
-const VERSION = 'v1.5.0';
+const VERSION = 'v1.5.1';
 const SHELL = `shell-${VERSION}`;
 const MEDIA = `media-${VERSION}`;
 

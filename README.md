@@ -7,22 +7,22 @@
 <p align="center">48 个英语音标，悬停即读，例词跟读，点开就看口型视频、发音要点和易混对比，还有听音辨音的测验，断网也能用。手机、深色模式、搜索、掌握进度都有。纯静态、零依赖，克隆即用，也是一个 Agent Skill。</p>
 
 <p align="center">
-  <a href="README-En.md">English</a> · 中文 · <a href="https://boommanpro.github.io/phonetic_symbol_web/">在线使用 →</a>
+  <a href="README-En.md">English</a> · 中文 · <a href="https://boommanpro.github.io/phonetic-learning/">在线使用 →</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=ffd60a"></a>
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/boommanpro/phonetic_symbol_web?style=flat-square&logo=github&color=4cc9f0"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/boommanpro/phonetic_symbol_web?style=flat-square&color=4361ee"></a>
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/releases"><img alt="Release" src="https://img.shields.io/github/v/release/boommanpro/phonetic_symbol_web?style=flat-square&color=ef476f"></a>
-  <img alt="Last commit" src="https://img.shields.io/github/last-commit/boommanpro/phonetic_symbol_web?style=flat-square">
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/ci.yml?branch=main&style=flat-square&label=ci"></a>
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic_symbol_web/deploy.yml?branch=main&style=flat-square&label=deploy"></a>
-  <a href="https://boommanpro.github.io/phonetic_symbol_web/"><img alt="Demo" src="https://img.shields.io/badge/demo-GitHub%20Pages-4361ee?style=flat-square&logo=githubpages&logoColor=white"></a>
+  <a href="https://github.com/boommanpro/phonetic-learning/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/boommanpro/phonetic-learning?style=flat-square&logo=github&color=ffd60a"></a>
+  <a href="https://github.com/boommanpro/phonetic-learning/network/members"><img alt="GitHub forks" src="https://img.shields.io/github/forks/boommanpro/phonetic-learning?style=flat-square&logo=github&color=4cc9f0"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/boommanpro/phonetic-learning?style=flat-square&color=4361ee"></a>
+  <a href="https://github.com/boommanpro/phonetic-learning/releases"><img alt="Release" src="https://img.shields.io/github/v/release/boommanpro/phonetic-learning?style=flat-square&color=ef476f"></a>
+  <img alt="Last commit" src="https://img.shields.io/github/last-commit/boommanpro/phonetic-learning?style=flat-square">
+  <a href="https://github.com/boommanpro/phonetic-learning/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic-learning/ci.yml?branch=main&style=flat-square&label=ci"></a>
+  <a href="https://github.com/boommanpro/phonetic-learning/actions/workflows/deploy.yml"><img alt="Deploy status" src="https://img.shields.io/github/actions/workflow/status/boommanpro/phonetic-learning/deploy.yml?branch=main&style=flat-square&label=deploy"></a>
+  <a href="https://boommanpro.github.io/phonetic-learning/"><img alt="Demo" src="https://img.shields.io/badge/demo-GitHub%20Pages-4361ee?style=flat-square&logo=githubpages&logoColor=white"></a>
   <a href="SKILL.md"><img alt="Agent Skill" src="https://img.shields.io/badge/agent%20skill-SKILL.md-brightgreen?style=flat-square"></a>
   <img alt="48 symbols" src="https://img.shields.io/badge/symbols-48-ffb703?style=flat-square">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2ec4b6?style=flat-square">
-  <a href="https://github.com/boommanpro/phonetic_symbol_web/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
+  <a href="https://github.com/boommanpro/phonetic-learning/pulls"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square"></a>
 </p>
 
 ---
@@ -114,11 +114,11 @@
 
 ```bash
 # 方式一：一键安装（适用于支持 Agent Skills 的工具）
-npx skills add boommanpro/phonetic_symbol_web
+npx skills add boommanpro/phonetic-learning
 
 # 方式二：手动克隆到 Agent 的 skills 目录
 #   Claude Code 用 ~/.claude/skills/，Cursor 用 ~/.cursor/skills/，下面是通用位置
-git clone https://github.com/boommanpro/phonetic_symbol_web.git ~/.agents/skills/phonetic-symbol-web
+git clone https://github.com/boommanpro/phonetic-learning.git ~/.agents/skills/phonetic-learning
 ```
 
 ### 可以让 Agent 做什么
@@ -136,22 +136,23 @@ skill 自带本地启动脚本、数据校验脚本、48 个音标的发音要�
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=boommanpro/phonetic_symbol_web&type=Date)](https://star-history.com/#boommanpro/phonetic_symbol_web&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=boommanpro/phonetic-learning&type=Date)](https://star-history.com/#boommanpro/phonetic-learning&Date)
 
 ## 版本
 
 | 版本 | 内容 |
 | --- | --- |
-| [v1.5.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.5.0) | 右上角的 GitHub 按钮：GitHub 标志加星标数，星标数打开页面后自动更新；手机上也显示 |
-| [v1.4.1](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.1) | 修复：网络慢时点「缓存全部」之后，页脚的计数可能比实际少一个 |
-| [v1.4.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.4.0) | 测验模式（三种题型、答错讲解、错题复习、范围和题量可调），离线可用（断网打开、缓存全部发音和口型视频、装到主屏幕） |
-| [v1.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.3.0) | 新界面：卡片式音标表，右侧详情面板（口型视频、慢速、交替播放），手机底部面板，搜索，分类筛选，掌握进度，深色模式，键盘导航 |
-| [v1.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.2.0) | 去掉全部 CDN 依赖，媒体从 17.6 MB 降到 4.2 MB，统一音量，内置音标字体，站内详情替代外站，开场改成轻提示 |
-| [v1.1.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.1.0) | 新 Logo 和图标，Agent Skill，双语 README 重写，修复例词数据显示问题 |
-| [v1.0.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v1.0.0) | GitHub Pages 自动部署，MIT 开源，英文 README |
-| [v0.3.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.3.0) | 修复首次点击、悬浮遮挡和移动播放问题 |
-| [v0.2.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.2.0) | 每个音标加入例词与单词发音 |
-| [v0.1.0](https://github.com/boommanpro/phonetic_symbol_web/releases/tag/v0.1.0) | 首个版本：48 音标表与悬停播放 |
+| [v1.5.1](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.5.1) | 仓库改名为 phonetic-learning，线上地址改为 https://boommanpro.github.io/phonetic-learning/ ；Skill 也改叫 phonetic-learning |
+| [v1.5.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.5.0) | 右上角的 GitHub 按钮：GitHub 标志加星标数，星标数打开页面后自动更新；手机上也显示 |
+| [v1.4.1](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.4.1) | 修复：网络慢时点「缓存全部」之后，页脚的计数可能比实际少一个 |
+| [v1.4.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.4.0) | 测验模式（三种题型、答错讲解、错题复习、范围和题量可调），离线可用（断网打开、缓存全部发音和口型视频、装到主屏幕） |
+| [v1.3.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.3.0) | 新界面：卡片式音标表，右侧详情面板（口型视频、慢速、交替播放），手机底部面板，搜索，分类筛选，掌握进度，深色模式，键盘导航 |
+| [v1.2.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.2.0) | 去掉全部 CDN 依赖，媒体从 17.6 MB 降到 4.2 MB，统一音量，内置音标字体，站内详情替代外站，开场改成轻提示 |
+| [v1.1.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.1.0) | 新 Logo 和图标，Agent Skill，双语 README 重写，修复例词数据显示问题 |
+| [v1.0.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v1.0.0) | GitHub Pages 自动部署，MIT 开源，英文 README |
+| [v0.3.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v0.3.0) | 修复首次点击、悬浮遮挡和移动播放问题 |
+| [v0.2.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v0.2.0) | 每个音标加入例词与单词发音 |
+| [v0.1.0](https://github.com/boommanpro/phonetic-learning/releases/tag/v0.1.0) | 首个版本：48 音标表与悬停播放 |
 
 v0.x 到 v1.0.0 的标签是后来按提交记录补打的，对应的代码就是当时的版本。
 
